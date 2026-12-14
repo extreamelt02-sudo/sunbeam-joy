@@ -1,0 +1,1881 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user progress, daily streak, gratitude reflection, and cozy profile settings.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "streakCount": { "type": "number" },
+        "longestStreak": { "type": "number" },
+        "totalCheckIns": { "type": "number" },
+        "totalActivitiesCompleted": { "type": "number" },
+        "lastCheckInDate": { "type": "string", "maxLength": 10 },
+        "recentCheckInDates": { "type": "array" },
+        "todayActivities": { "type": "array" },
+        "todayActivitiesDate": { "type": "string", "maxLength": 10 },
+        "dailyGratitudeNote": { "type": "string", "maxLength": 280 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "bio",
+        "streakCount",
+        "longestStreak",
+        "totalCheckIns",
+        "totalActivitiesCompleted",
+        "lastCheckInDate",
+        "recentCheckInDates",
+        "todayActivities",
+        "todayActivitiesDate",
+        "dailyGratitudeNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlaygroundProgress": {
+      "title": "PlaygroundProgress",
+      "description": "User progress across the curiosity playground: asteroid arcade high score, language through song XP, completed songs, and kindness budget.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "arcadeBestScore": { "type": "number" },
+        "asteroidsCleared": { "type": "number" },
+        "languageXp": { "type": "number" },
+        "masteredPhraseIds": { "type": "array" },
+        "completedSongIds": { "type": "array" },
+        "kindnessAllocated": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "arcadeBestScore",
+        "asteroidsCleared",
+        "languageXp",
+        "masteredPhraseIds",
+        "kindnessAllocated",
+        "updatedAt"
+      ]
+    },
+    "SunbeamCompanionState": {
+      "title": "SunbeamCompanionState",
+      "description": "Living Sunbeam companion stats, Sun Drops, accessories, daily quests, unlocked badges, and daily ritual progress.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "species": {
+          "type": "string",
+          "enum": ["cat", "sprout", "fox"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "sunDrops": { "type": "number" },
+        "affectionXp": { "type": "number" },
+        "level": { "type": "number" },
+        "equippedAccessory": {
+          "type": "string",
+          "enum": ["none", "scarf", "hat", "cushion", "teacup", "collar"]
+        },
+        "lastCareDate": { "type": "string", "maxLength": 10 },
+        "seedsXp": { "type": "number" },
+        "questDateKey": { "type": "string", "maxLength": 10 },
+        "completedQuests": { "type": "array" },
+        "unlockedBadges": { "type": "array" },
+        "ritualDateKey": { "type": "string", "maxLength": 10 },
+        "lyricMysterySolved": { "type": "boolean" },
+        "riddleSolved": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "species",
+        "name",
+        "sunDrops",
+        "affectionXp",
+        "level",
+        "equippedAccessory",
+        "lastCareDate",
+        "seedsXp",
+        "questDateKey",
+        "completedQuests",
+        "unlockedBadges",
+        "ritualDateKey",
+        "lyricMysterySolved",
+        "riddleSolved",
+        "updatedAt"
+      ]
+    },
+    "TimeCapsule": {
+      "title": "TimeCapsule",
+      "description": "A sealed letter to the user's future self with a scheduled unlock timestamp.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "letter": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 600
+        },
+        "unlockPeriod": {
+          "type": "string",
+          "enum": ["7d", "30d", "6m"]
+        },
+        "unlockAtMs": { "type": "number" },
+        "opened": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "letter",
+        "unlockPeriod",
+        "unlockAtMs",
+        "opened",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyPoll": {
+      "title": "DailyPoll",
+      "description": "Aggregate daily vote counts for Today's Sunbeam Would You Rather poll.",
+      "type": "object",
+      "properties": {
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "optionACount": { "type": "number" },
+        "optionBCount": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dateKey", "optionACount", "optionBCount", "updatedAt"]
+    },
+    "DailyPollVote": {
+      "title": "DailyPollVote",
+      "description": "Single-per-day user vote record enforcing one vote per user per daily poll.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "choice": {
+          "type": "string",
+          "enum": ["a", "b"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "choice", "createdAt"]
+    },
+    "CozyCornerRoom": {
+      "title": "CozyCornerRoom",
+      "description": "User-built cozy room sandbox state including weather and placed furniture/pets.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "weather": {
+          "type": "string",
+          "enum": ["sunny", "rainy", "snowy"]
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["attic_loft", "greenhouse", "rainy_tram", "night_observatory"]
+        },
+        "items": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "weather", "items", "updatedAt"]
+    },
+    "UserBookmark": {
+      "title": "UserBookmark",
+      "description": "A reward video, recipe, quote, or kindness bottle liked or bookmarked by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["video", "recipe", "quote", "bottle"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "liked": { "type": "boolean" },
+        "bookmarked": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemId", "kind", "title", "liked", "bookmarked", "updatedAt"]
+    },
+    "KindnessBottle": {
+      "title": "KindnessBottle",
+      "description": "An uplifting message cast into the digital ocean for future visitors to discover and heart.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "heartsCount": { "type": "number" },
+        "reportedCount": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["active", "hidden"]
+        },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorId",
+        "authorName",
+        "message",
+        "heartsCount",
+        "reportedCount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GratitudeNote": {
+      "title": "GratitudeNote",
+      "description": "A sticky-note reply on the curated Daily Gratitude Wall.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "colorTheme": {
+          "type": "string",
+          "enum": ["cream", "sage", "terracotta"]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 220
+        },
+        "reactHeart": { "type": "number" },
+        "reactTea": { "type": "number" },
+        "reactSun": { "type": "number" },
+        "reportedCount": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["active", "hidden"]
+        },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "dateKey",
+        "authorId",
+        "authorName",
+        "colorTheme",
+        "message",
+        "reactHeart",
+        "reactTea",
+        "reactSun",
+        "reportedCount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CafePresence": {
+      "title": "CafePresence",
+      "description": "Real-time silent co-working presence for visitors seated in the Live Cozy Café.",
+      "type": "object",
+      "properties": {
+        "visitorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "avatarKind": {
+          "type": "string",
+          "enum": ["cat", "sprout", "fox"]
+        },
+        "statusBadge": {
+          "type": "string",
+          "enum": [
+            "Studying with rain",
+            "Drinking tea",
+            "Taking a deep breath",
+            "Learning Spanish lyrics"
+          ]
+        },
+        "seatIndex": { "type": "number" },
+        "tableNumber": { "type": "number" },
+        "petSpecies": {
+          "type": "string",
+          "enum": ["flamingo", "cat", "tiger", "lion", "elephant", "snake", "fox", "sprout", "toucan", "chameleon", "redpanda", "axolotl"]
+        },
+        "petName": { "type": "string", "maxLength": 30 },
+        "petPrimaryColor": { "type": "string", "maxLength": 7 },
+        "petSecondaryColor": { "type": "string", "maxLength": 7 },
+        "petAccessory": {
+          "type": "string",
+          "enum": ["none", "crown", "scarf", "glasses", "flower_crown", "wizard_hat"]
+        },
+        "lastSeenMs": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "visitorId",
+        "displayName",
+        "avatarKind",
+        "statusBadge",
+        "seatIndex",
+        "lastSeenMs",
+        "updatedAt"
+      ]
+    },
+    "CafeGesture": {
+      "title": "CafeGesture",
+      "description": "Zero-text warm gesture sent between Live Cozy Café visitors.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromUserId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "toUserId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gesture": {
+          "type": "string",
+          "enum": ["mug", "spark", "wave"]
+        },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "fromUserId",
+        "fromName",
+        "toUserId",
+        "gesture",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "CafeTableEvent": {
+      "title": "CafeTableEvent",
+      "description": "Real-time shared café table interaction (pet visit across screen, table poke, clink mug, table confetti).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tableNumber": { "type": "number" },
+        "fromUserId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "eventKind": { "type": "string", "enum": ["pet_visit", "poke", "clink", "confetti"] },
+        "petSpecies": { "type": "string", "maxLength": 20 },
+        "petName": { "type": "string", "maxLength": 30 },
+        "petPrimaryColor": { "type": "string", "maxLength": 7 },
+        "petSecondaryColor": { "type": "string", "maxLength": 7 },
+        "petAccessory": { "type": "string", "maxLength": 20 },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tableNumber", "fromUserId", "fromName", "eventKind", "createdAtMs", "createdAt"]
+    },
+    "EcosystemElement": {
+      "title": "EcosystemElement",
+      "description": "Tiered monthly nature element planted inside the scrollable Living Ecosystem panoramic canvas.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "monthKey": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^[0-9]{4}-[0-9]{2}$" },
+        "authorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "donorName": { "type": "string", "minLength": 1, "maxLength": 36 },
+        "kind": {
+          "type": "string",
+          "enum": ["wildflower", "cloud", "fireflies", "bush", "stone", "sunbeam", "tree", "stream"]
+        },
+        "tier": { "type": "number" },
+        "wish": { "type": "string", "maxLength": 60 },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "pokeCount": { "type": "number" },
+        "featured": { "type": "boolean" },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "monthKey", "authorId", "donorName", "kind", "tier", "wish", "x", "y", "pokeCount", "createdAtMs", "createdAt"]
+    },
+    "EcosystemPoke": {
+      "title": "EcosystemPoke",
+      "description": "Warm water or wave notification sent when a visitor clicks a supporter's nature element.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromUserId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "toUserId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "elementKind": { "type": "string", "maxLength": 24 },
+        "monthKey": { "type": "string", "minLength": 7, "maxLength": 7 },
+        "read": { "type": "boolean" },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "fromUserId", "fromName", "toUserId", "elementKind", "monthKey", "read", "createdAtMs", "createdAt"]
+    },
+    "BillboardTile": {
+      "title": "BillboardTile",
+      "description": "15-Page Supporter Billboard postcard tile with message, shoutout link, sticker/moderated image, and interactive screen effect.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pageNumber": { "type": "number" },
+        "authorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "shoutoutUrl": { "type": "string", "maxLength": 140 },
+        "stickerId": { "type": "string", "enum": ["none", "sun", "cat", "tea", "flower", "sparkle"] },
+        "imageDataUrl": { "type": "string", "maxLength": 210000 },
+        "interactiveTrigger": { "type": "string", "enum": ["none", "confetti", "running_cat", "sparkle"] },
+        "tipTier": { "type": "number" },
+        "pendingApproval": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "hidden"] },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "pageNumber",
+        "authorId",
+        "authorName",
+        "message",
+        "shoutoutUrl",
+        "stickerId",
+        "imageDataUrl",
+        "interactiveTrigger",
+        "tipTier",
+        "pendingApproval",
+        "status",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "MoodMatchNote": {
+      "title": "MoodMatchNote",
+      "description": "Kindred Mood Match uplifting note shared for visitors experiencing a matching emotion.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "emotion": { "type": "string", "enum": ["sad", "stressed", "lonely", "anxious", "grateful"] },
+        "message": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "heartsCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "hidden"] },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorId", "authorName", "emotion", "message", "heartsCount", "status", "createdAtMs", "createdAt"]
+    },
+    "EmberArchiveLetter": {
+      "title": "EmberArchiveLetter",
+      "description": "Zero-PII anonymous unsent letter released to the shared Ash & Ember Archive.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "message": { "type": "string", "minLength": 4, "maxLength": 400 },
+        "candlesCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "hidden"] },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "message", "candlesCount", "status", "createdAtMs", "createdAt"]
+    },
+    "SunshineForestMeta": {
+      "title": "SunshineForestMeta",
+      "description": "Shared milestone counter for the Community Sunshine Forest.",
+      "type": "object",
+      "properties": {
+        "totalPlanted": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["totalPlanted", "updatedAt"]
+    },
+    "ForestPlanting": {
+      "title": "ForestPlanting",
+      "description": "An illustrated tree, glowing mushroom, or dedicated sunflower planted in the shared Sunshine Forest.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "planterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["sunflower", "tree", "mushroom"]
+        },
+        "wish": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "featured": { "type": "boolean" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorId",
+        "planterName",
+        "kind",
+        "wish",
+        "x",
+        "y",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "AdminSecurityConfig": {
+      "title": "AdminSecurityConfig",
+      "description": "Salted SHA-256 hash for secondary Admin Control Center passcode protection.",
+      "type": "object",
+      "properties": {
+        "passcodeHash": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 128
+        },
+        "salt": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 64
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["passcodeHash", "salt", "updatedAt"]
+    },
+    "GlobalMascotStage": {
+      "title": "GlobalMascotStage",
+      "description": "Shared real-time global mascot scene displayed on the Sunbeam Today centerpiece and customizable by supporters.",
+      "type": "object",
+      "properties": {
+        "species": {
+          "type": "string",
+          "enum": ["flamingo", "tiger", "cat", "lion", "elephant", "snake"]
+        },
+        "coatColor": {
+          "type": "string",
+          "enum": ["classic", "cosmic_blue", "sunset_gold", "galaxy_purple", "emerald_mint", "rose_pink"]
+        },
+        "environment": {
+          "type": "string",
+          "enum": ["christmas_tree", "milky_way", "tokyo_rooftop", "tropical_beach"]
+        },
+        "actionState": {
+          "type": "string",
+          "enum": ["sleeping", "space_glide", "sipping_cocoa", "cosmic_battle"]
+        },
+        "supporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "tipTier": { "type": "number" },
+        "transformationsCount": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "species",
+        "coatColor",
+        "environment",
+        "actionState",
+        "supporterName",
+        "tipTier",
+        "transformationsCount",
+        "updatedAt"
+      ]
+    },
+    "SanctuaryStudioState": {
+      "title": "SanctuaryStudioState",
+      "description": "Personal Sanctuary companion customization, 30-day bonding evolution progress, daily care rituals, and Catch the Flamingo rewards.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "species": {
+          "type": "string",
+          "enum": ["flamingo", "cat", "tiger", "lion", "elephant", "snake", "fox", "sprout", "toucan", "chameleon", "redpanda", "axolotl"]
+        },
+        "petName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "primaryColor": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "secondaryColor": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "pattern": {
+          "type": "string",
+          "enum": ["solid", "speckles", "stripes", "heart", "ombre"]
+        },
+        "accessory": {
+          "type": "string",
+          "enum": ["none", "crown", "scarf", "glasses", "flower_crown", "wizard_hat"]
+        },
+        "unlockedCosmicColors": { "type": "array" },
+        "bondingDays": { "type": "number" },
+        "lastBondDate": { "type": "string", "maxLength": 10 },
+        "careHistoryDates": { "type": "array" },
+        "completedRitualsToday": { "type": "array" },
+        "ritualDateKey": { "type": "string", "maxLength": 10 },
+        "flamingoWins": { "type": "number" },
+        "flamingoBestScore": { "type": "number" },
+        "starShards": { "type": "number" },
+        "beakGradient": {
+          "type": "string",
+          "enum": ["sunset_classic", "mango_flame", "aurora_prism", "starlight_gold"]
+        },
+        "unlockedSpecies": { "type": "array" },
+        "unlockedPalettes": { "type": "array" },
+        "unlockedPatterns": { "type": "array" },
+        "unlockedAccessories": { "type": "array" },
+        "unlockedBeakGradients": { "type": "array" },
+        "supporterPerkUnlocked": { "type": "boolean" },
+        "supporterAuraEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "species",
+        "petName",
+        "primaryColor",
+        "secondaryColor",
+        "pattern",
+        "accessory",
+        "unlockedCosmicColors",
+        "bondingDays",
+        "lastBondDate",
+        "careHistoryDates",
+        "completedRitualsToday",
+        "ritualDateKey",
+        "flamingoWins",
+        "flamingoBestScore",
+        "updatedAt"
+      ]
+    },
+    "SavedSongProgress": {
+      "title": "SavedSongProgress",
+      "description": "Permanently bookmarked Language Lab track (curated or custom YouTube URL) and its mastered lyric lines.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "songId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "artist": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "language": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "youtubeId": { "type": "string", "minLength": 5, "maxLength": 20 },
+        "isCustom": { "type": "boolean" },
+        "customLines": { "type": "array" },
+        "masteredLineIds": { "type": "array" },
+        "isCompleted": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "songId",
+        "title",
+        "artist",
+        "language",
+        "youtubeId",
+        "isCustom",
+        "customLines",
+        "masteredLineIds",
+        "isCompleted",
+        "updatedAt"
+      ]
+    },
+    "SavedJukeboxTrack": {
+      "title": "SavedJukeboxTrack",
+      "description": "An old-school vinyl classic saved to the user's personal Jukebox.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "trackId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "artist": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "year": { "type": "string", "minLength": 2, "maxLength": 16 },
+        "youtubeId": { "type": "string", "minLength": 5, "maxLength": 20 },
+        "story": { "type": "string", "maxLength": 280 },
+        "savedAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "trackId", "title", "artist", "year", "youtubeId", "story", "savedAtMs", "createdAt"]
+    },
+    "StudyGoalsState": {
+      "title": "StudyGoalsState",
+      "description": "Student Study Room main goal clipboard and daily progress / reflection timeline.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mainGoal": { "type": "string", "maxLength": 160 },
+        "checkIns": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "mainGoal", "checkIns", "updatedAt"]
+    },
+    "StudyFuelTarget": {
+      "title": "StudyFuelTarget",
+      "description": "Adult (18+) Mifflin-St Jeor daily energy, macro, and hydration estimate saved to My Space.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adultConfirmed": { "type": "boolean" },
+        "age": { "type": "number" },
+        "sex": { "type": "string", "enum": ["female", "male"] },
+        "unitSystem": { "type": "string", "enum": ["metric", "imperial"] },
+        "heightCm": { "type": "number" },
+        "weightKg": { "type": "number" },
+        "activityLevel": { "type": "string", "enum": ["sedentary", "light", "moderate", "active"] },
+        "goalPace": { "type": "string", "enum": ["maintenance", "surplus", "deficit"] },
+        "tdeeKcal": { "type": "number" },
+        "targetKcal": { "type": "number" },
+        "proteinGrams": { "type": "number" },
+        "carbsGrams": { "type": "number" },
+        "fatsGrams": { "type": "number" },
+        "waterMl": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "adultConfirmed",
+        "age",
+        "sex",
+        "unitSystem",
+        "heightCm",
+        "weightKg",
+        "activityLevel",
+        "goalPace",
+        "tdeeKcal",
+        "targetKcal",
+        "proteinGrams",
+        "carbsGrams",
+        "fatsGrams",
+        "waterMl",
+        "updatedAt"
+      ]
+    },
+    "StudyPinboardItem": {
+      "title": "StudyPinboardItem",
+      "description": "Student Study Room checklist note, flashcard, or canvas-compressed reference image under 150KB.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["note", "flashcard", "photo"]
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "body": { "type": "string", "maxLength": 400 },
+        "backText": { "type": "string", "maxLength": 300 },
+        "done": { "type": "boolean" },
+        "imageDataUrl": { "type": "string", "maxLength": 210000 },
+        "createdAtMs": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "kind", "title", "body", "backText", "done", "imageDataUrl", "createdAtMs", "updatedAt"]
+    },
+    "VerifiedReferral": {
+      "title": "VerifiedReferral",
+      "description": "Verified friend referral mining a Sunbeam Crystal in the referrer's Crystal Garden.",
+      "type": "object",
+      "properties": {
+        "referredUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referrerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referredName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "crystalKind": {
+          "type": "string",
+          "enum": ["citrine", "rose_quartz", "aquamarine", "amethyst"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referredUid", "referrerUid", "referredName", "crystalKind", "createdAt"]
+    },
+    "ReferralNudge": {
+      "title": "ReferralNudge",
+      "description": "Warm celebratory nudge sent to a verified invited friend.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromUserId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "toUserId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "read": { "type": "boolean" },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "fromUserId", "fromName", "toUserId", "read", "createdAtMs", "createdAt"]
+    },
+    "SharedCozyRoom": {
+      "title": "SharedCozyRoom",
+      "description": "Public, zero-PII shared snapshot of a user's Cozy Corner room and Sanctuary companion for friend visits.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "weather": { "type": "string", "enum": ["sunny", "rainy", "snowy"] },
+        "theme": {
+          "type": "string",
+          "enum": ["attic_loft", "greenhouse", "rainy_tram", "night_observatory"]
+        },
+        "items": { "type": "array" },
+        "petSpecies": {
+          "type": "string",
+          "enum": ["flamingo", "cat", "tiger", "lion", "elephant", "snake", "fox", "sprout", "toucan", "chameleon", "redpanda", "axolotl"]
+        },
+        "petName": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "petPrimaryColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "petSecondaryColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "petPattern": {
+          "type": "string",
+          "enum": ["solid", "speckles", "stripes", "heart", "ombre"]
+        },
+        "petAccessory": {
+          "type": "string",
+          "enum": ["none", "crown", "scarf", "glasses", "flower_crown", "wizard_hat"]
+        },
+        "petsCount": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "ownerName",
+        "weather",
+        "items",
+        "petSpecies",
+        "petName",
+        "petPrimaryColor",
+        "petSecondaryColor",
+        "petPattern",
+        "petAccessory",
+        "petsCount",
+        "updatedAt"
+      ]
+    },
+    "RoomGuestbookNote": {
+      "title": "RoomGuestbookNote",
+      "description": "Sticky-note guestbook entry left by a visiting friend on someone's Cozy Room wall.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "colorTheme": { "type": "string", "enum": ["cream", "sage", "terracotta", "butter"] },
+        "message": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "status": { "type": "string", "enum": ["active", "hidden"] },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "authorId",
+        "authorName",
+        "colorTheme",
+        "message",
+        "status",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "CloudHopScore": {
+      "title": "CloudHopScore",
+      "description": "Weekly leaderboard score entry for the Cloud Hop endless jumper mini-game.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "weekKey": { "type": "string", "pattern": "^[0-9]{4}-W[0-9]{2}$" },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerName": { "type": "string", "minLength": 1, "maxLength": 36 },
+        "species": {
+          "type": "string",
+          "enum": ["flamingo", "cat", "tiger", "lion", "elephant", "snake", "fox", "sprout", "toucan", "chameleon", "redpanda", "axolotl"]
+        },
+        "score": { "type": "number" },
+        "sunDropsCollected": { "type": "number" },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "weekKey",
+        "userId",
+        "playerName",
+        "species",
+        "score",
+        "sunDropsCollected",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "GlobalKindnessMeta": {
+      "title": "GlobalKindnessMeta",
+      "description": "Live global counter for completed Random Acts of Kindness Roulette challenges.",
+      "type": "object",
+      "properties": {
+        "totalActsCompleted": { "type": "number" },
+        "lastActLabel": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["totalActsCompleted", "lastActLabel", "updatedAt"]
+    },
+    "HourlyCoopChallenge": {
+      "title": "HourlyCoopChallenge",
+      "description": "Shared hourly community co-op challenge milestone unlocking a 10-minute Golden Hour 2x XP celebration.",
+      "type": "object",
+      "properties": {
+        "hourKey": {
+          "type": "string",
+          "minLength": 13,
+          "maxLength": 13,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{2}$"
+        },
+        "challengeId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "title": { "type": "string", "minLength": 4, "maxLength": 100 },
+        "unitLabel": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "targetCount": { "type": "number" },
+        "currentCount": { "type": "number" },
+        "goldenHourUntilMs": { "type": "number" },
+        "contributorsCount": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "hourKey",
+        "challengeId",
+        "title",
+        "unitLabel",
+        "targetCount",
+        "currentCount",
+        "goldenHourUntilMs",
+        "contributorsCount",
+        "updatedAt"
+      ]
+    },
+    "ParkPlaydate": {
+      "title": "ParkPlaydate",
+      "description": "Public zero-PII pet companion strolling in the Neighborhood Park for treats, high-fives, and playdates.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "bioBadge": { "type": "string", "maxLength": 60 },
+        "petName": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "species": {
+          "type": "string",
+          "enum": ["flamingo", "cat", "tiger", "lion", "elephant", "snake", "fox", "sprout", "toucan", "chameleon", "redpanda", "axolotl"]
+        },
+        "primaryColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "secondaryColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "pattern": {
+          "type": "string",
+          "enum": ["solid", "speckles", "stripes", "heart", "ombre"]
+        },
+        "accessory": {
+          "type": "string",
+          "enum": ["none", "crown", "scarf", "glasses", "flower_crown", "wizard_hat"]
+        },
+        "growthStage": {
+          "type": "string",
+          "enum": ["baby", "juvenile", "adult"]
+        },
+        "moodQuote": { "type": "string", "maxLength": 60 },
+        "highFivesCount": { "type": "number" },
+        "lastSeenMs": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "ownerName",
+        "bioBadge",
+        "petName",
+        "species",
+        "primaryColor",
+        "secondaryColor",
+        "pattern",
+        "accessory",
+        "growthStage",
+        "moodQuote",
+        "highFivesCount",
+        "lastSeenMs",
+        "updatedAt"
+      ]
+    },
+    "CafeTableNote": {
+      "title": "CafeTableNote",
+      "description": "Moderated public sticky note pinned onto a Live Cozy Cafe shared table.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tableNumber": { "type": "number" },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "reportedCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "hidden"] },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "tableNumber",
+        "authorId",
+        "authorName",
+        "message",
+        "reportedCount",
+        "status",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "TableMatchRoom": {
+      "title": "TableMatchRoom",
+      "description": "Anonymous-friendly live Table Match room pairing two visitors by country and companion pet across 3 structured mini-rounds.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["waiting", "active", "finished", "skipped"] },
+        "hostVisitorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostCountryCode": { "type": "string", "minLength": 2, "maxLength": 3 },
+        "hostCountryName": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "hostPet": { "type": "object" },
+        "guestVisitorId": { "type": "string", "maxLength": 128 },
+        "guestCountryCode": { "type": "string", "maxLength": 3 },
+        "guestCountryName": { "type": "string", "maxLength": 48 },
+        "guestPet": { "type": "object" },
+        "wyrPromptId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "meldPromptId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "r1HostChoice": { "type": "string", "enum": ["", "a", "b"] },
+        "r1GuestChoice": { "type": "string", "enum": ["", "a", "b"] },
+        "r1HostLine": { "type": "string", "maxLength": 100 },
+        "r1GuestLine": { "type": "string", "maxLength": 100 },
+        "r2HostWord": { "type": "string", "maxLength": 24 },
+        "r2GuestWord": { "type": "string", "maxLength": 24 },
+        "r2HostLine": { "type": "string", "maxLength": 100 },
+        "r2GuestLine": { "type": "string", "maxLength": 100 },
+        "r3Board": { "type": "array" },
+        "r3Turn": { "type": "string", "enum": ["X", "O"] },
+        "r3Winner": { "type": "string", "enum": ["", "X", "O", "draw"] },
+        "r3HostLine": { "type": "string", "maxLength": 100 },
+        "r3GuestLine": { "type": "string", "maxLength": 100 },
+        "createdAtMs": { "type": "number" },
+        "updatedAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "status",
+        "hostVisitorId",
+        "hostCountryCode",
+        "hostCountryName",
+        "hostPet",
+        "guestVisitorId",
+        "guestCountryCode",
+        "guestCountryName",
+        "guestPet",
+        "wyrPromptId",
+        "meldPromptId",
+        "r1HostChoice",
+        "r1GuestChoice",
+        "r1HostLine",
+        "r1GuestLine",
+        "r2HostWord",
+        "r2GuestWord",
+        "r2HostLine",
+        "r2GuestLine",
+        "r3Board",
+        "r3Turn",
+        "r3Winner",
+        "r3HostLine",
+        "r3GuestLine",
+        "createdAtMs",
+        "updatedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TableMatchPrompt": {
+      "title": "TableMatchPrompt",
+      "description": "Stored real visitor Table Match round used as an honest dated async fallback when no live partner joins within 10 seconds.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "visitorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "countryCode": { "type": "string", "minLength": 2, "maxLength": 3 },
+        "countryName": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "petSpecies": {
+          "type": "string",
+          "enum": ["flamingo", "cat", "tiger", "lion", "elephant", "snake", "fox", "sprout", "toucan", "chameleon", "redpanda", "axolotl"]
+        },
+        "petName": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "petPrimaryColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "petSecondaryColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "petAccessory": {
+          "type": "string",
+          "enum": ["none", "crown", "scarf", "glasses", "flower_crown", "wizard_hat"]
+        },
+        "wyrPromptId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "wyrChoice": { "type": "string", "enum": ["a", "b"] },
+        "wyrLine": { "type": "string", "maxLength": 100 },
+        "meldPromptId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "meldWord": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "meldLine": { "type": "string", "maxLength": 100 },
+        "tttOpeningCell": { "type": "number" },
+        "tttLine": { "type": "string", "maxLength": 100 },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "reportedCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "hidden"] },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "visitorId",
+        "countryCode",
+        "countryName",
+        "petSpecies",
+        "petName",
+        "petPrimaryColor",
+        "petSecondaryColor",
+        "petAccessory",
+        "wyrPromptId",
+        "wyrChoice",
+        "wyrLine",
+        "meldPromptId",
+        "meldWord",
+        "meldLine",
+        "tttOpeningCell",
+        "tttLine",
+        "dateKey",
+        "reportedCount",
+        "status",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "KeyRoom": {
+      "title": "KeyRoom",
+      "description": "Table Key room unlocked or appealed after completing a 5-question #key= challenge, supporting 3 async/live structured turns and 24-hour auto-expire.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["active", "appeal_pending", "finished", "hidden"] },
+        "score": { "type": "number" },
+        "threshold": { "type": "number" },
+        "creatorVisitorId": { "type": "string", "maxLength": 128 },
+        "creatorLabel": { "type": "string", "maxLength": 20 },
+        "creatorCountryCode": { "type": "string", "minLength": 2, "maxLength": 3 },
+        "creatorCountryName": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "creatorPet": { "type": "object" },
+        "challengerVisitorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "challengerLabel": { "type": "string", "maxLength": 20 },
+        "challengerCountryCode": { "type": "string", "minLength": 2, "maxLength": 3 },
+        "challengerCountryName": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "challengerPet": { "type": "object" },
+        "appealLine": { "type": "string", "maxLength": 100 },
+        "meldPrompt": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "clashPrompt": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "clashCreatorChoice": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "clashChallengerChoice": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "turn1CreatorWord": { "type": "string", "maxLength": 24 },
+        "turn1ChallengerWord": { "type": "string", "maxLength": 24 },
+        "turn2CreatorLine": { "type": "string", "maxLength": 120 },
+        "turn2ChallengerLine": { "type": "string", "maxLength": 120 },
+        "turn3CreatorStamp": { "type": "string", "maxLength": 30 },
+        "turn3CreatorLine": { "type": "string", "maxLength": 120 },
+        "turn3ChallengerStamp": { "type": "string", "maxLength": 30 },
+        "turn3ChallengerLine": { "type": "string", "maxLength": 120 },
+        "reportedCount": { "type": "number" },
+        "reported": { "type": "boolean" },
+        "expiresAtMs": { "type": "number" },
+        "createdAtMs": { "type": "number" },
+        "updatedAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "status",
+        "score",
+        "threshold",
+        "creatorVisitorId",
+        "creatorLabel",
+        "creatorCountryCode",
+        "creatorCountryName",
+        "creatorPet",
+        "challengerVisitorId",
+        "challengerLabel",
+        "challengerCountryCode",
+        "challengerCountryName",
+        "challengerPet",
+        "appealLine",
+        "meldPrompt",
+        "clashPrompt",
+        "clashCreatorChoice",
+        "clashChallengerChoice",
+        "turn1CreatorWord",
+        "turn1ChallengerWord",
+        "turn2CreatorLine",
+        "turn2ChallengerLine",
+        "turn3CreatorStamp",
+        "turn3CreatorLine",
+        "turn3ChallengerStamp",
+        "turn3ChallengerLine",
+        "reportedCount",
+        "reported",
+        "expiresAtMs",
+        "createdAtMs",
+        "updatedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudyKitStorefront": {
+      "title": "StudyKitStorefront",
+      "description": "Public storefront URL override editable by the verified admin for Language Lyric & Study Kit digital downloads.",
+      "type": "object",
+      "properties": {
+        "digitalPackUrl": { "type": "string", "maxLength": 300 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["digitalPackUrl", "updatedByUid", "updatedAt"]
+    },
+    "DailyOverrideConfig": {
+      "title": "DailyOverrideConfig",
+      "description": "Optional Admin Featured Today Override pinning custom daily challenge, benchmark stat, or Sing & Learn song on a specific YYYY-MM-DD date before falling back to 32-day calendar auto-rotation.",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string", "maxLength": 10 },
+        "lyricId": { "type": "string", "maxLength": 64 },
+        "riddleId": { "type": "string", "maxLength": 64 },
+        "pollId": { "type": "string", "maxLength": 64 },
+        "statMode": { "type": "string", "enum": ["", "wpm", "reaction", "memory"] },
+        "songId": { "type": "string", "maxLength": 64 },
+        "note": { "type": "string", "maxLength": 160 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "dateKey",
+        "lyricId",
+        "riddleId",
+        "pollId",
+        "statMode",
+        "songId",
+        "note",
+        "updatedByUid",
+        "updatedAt"
+      ]
+    },
+    "DirectRoom": {
+      "title": "DirectRoom",
+      "description": "Direct 1-on-1 Cozy Room (#chatroom=...) header with 24-hour auto-expiry, Listen Together radio sync, Pet Waves, typing indicator, and Leave & Clear support.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["active", "cleared"] },
+        "creatorVisitorId": { "type": "string", "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "creatorLabel": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "creatorCountryCode": { "type": "string", "minLength": 2, "maxLength": 3 },
+        "creatorCountryName": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "creatorPet": { "type": "object" },
+        "clearedAtMs": { "type": "number" },
+        "expiresAtMs": { "type": "number" },
+        "createdAtMs": { "type": "number" },
+        "updatedAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "radioStationId": { "type": "string", "enum": ["", "japan_city_pop", "solo_piano", "rainy_lofi", "late_night_jazz", "west_coast_90s"] },
+        "radioPlaying": { "type": "boolean" },
+        "radioUpdatedBy": { "type": "string", "maxLength": 24 },
+        "radioUpdatedAtMs": { "type": "number" },
+        "waveId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "waveSenderVisitorId": { "type": "string", "maxLength": 120 },
+        "waveSenderLabel": { "type": "string", "maxLength": 24 },
+        "wavePet": { "type": "object" },
+        "waveSentAtMs": { "type": "number" },
+        "typingVisitorId": { "type": "string", "maxLength": 120 },
+        "typingLabel": { "type": "string", "maxLength": 24 },
+        "typingUntilMs": { "type": "number" },
+        "hostLastSeenMs": { "type": "number" },
+        "guestVisitorId": { "type": "string", "maxLength": 120 },
+        "guestLabel": { "type": "string", "maxLength": 24 },
+        "guestLastSeenMs": { "type": "number" },
+        "tttBoard": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["", "X", "O"] },
+          "minItems": 9,
+          "maxItems": 9
+        },
+        "tttTurn": { "type": "string", "enum": ["X", "O"] },
+        "tttWinner": { "type": "string", "enum": ["", "X", "O", "draw"] },
+        "tttHostScore": { "type": "number" },
+        "tttGuestScore": { "type": "number" },
+        "tttRound": { "type": "number" },
+        "tttUpdatedAtMs": { "type": "number" },
+        "hotTakePromptId": { "type": "string", "maxLength": 48, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "hotTakeHostChoice": { "type": "string", "enum": ["", "a", "b"] },
+        "hotTakeGuestChoice": { "type": "string", "enum": ["", "a", "b"] },
+        "hotTakeUpdatedAtMs": { "type": "number" },
+        "roomMode": { "type": "string", "enum": ["direct", "group"] },
+        "maxParticipants": { "type": "number" },
+        "sketchClearedAtMs": { "type": "number" },
+        "sketchGuessMode": { "type": "string", "enum": ["free", "guess"] },
+        "sketchGuessStatus": { "type": "string", "enum": ["idle", "drawing", "won", "timeout"] },
+        "sketchGuessDrawerId": { "type": "string", "maxLength": 120 },
+        "sketchGuessDrawerLabel": { "type": "string", "maxLength": 24 },
+        "sketchGuessNextDrawerId": { "type": "string", "maxLength": 120 },
+        "sketchGuessPromptId": { "type": "string", "maxLength": 48, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "sketchGuessEndsAtMs": { "type": "number" },
+        "sketchGuessRound": { "type": "number" },
+        "sketchGuessWinnerId": { "type": "string", "maxLength": 120 },
+        "sketchGuessWinnerLabel": { "type": "string", "maxLength": 24 },
+        "sketchGuessWinnerWord": { "type": "string", "maxLength": 64 },
+        "sketchGuessScores": { "type": "object" },
+        "groupTimerMode": { "type": "string", "enum": ["off", "focus", "break"] },
+        "groupTimerSessionId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "groupTimerDurationSec": { "type": "number" },
+        "groupTimerStartedAtMs": { "type": "number" },
+        "groupTimerEndsAtMs": { "type": "number" },
+        "groupTimerUpdatedBy": { "type": "string", "maxLength": 24 }
+      },
+      "required": [
+        "id",
+        "status",
+        "creatorVisitorId",
+        "creatorLabel",
+        "creatorCountryCode",
+        "creatorCountryName",
+        "creatorPet",
+        "clearedAtMs",
+        "expiresAtMs",
+        "createdAtMs",
+        "updatedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DirectRoomMessage": {
+      "title": "DirectRoomMessage",
+      "description": "Message inside a Direct 1-on-1 Cozy Room supporting text, <=100KB Canvas JPEG snapshots, HTTPS link previews, and quick reaction counts under 140KB total document size.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomId": { "type": "string", "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderVisitorId": { "type": "string", "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderLabel": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "senderCountryCode": { "type": "string", "minLength": 2, "maxLength": 3 },
+        "senderCountryName": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "senderPet": { "type": "object" },
+        "text": { "type": "string", "maxLength": 400 },
+        "linkUrl": { "type": "string", "maxLength": 260 },
+        "linkDomain": { "type": "string", "maxLength": 100 },
+        "linkTitle": { "type": "string", "maxLength": 120 },
+        "photoDataUrl": { "type": "string", "maxLength": 102400 },
+        "reactions": { "type": "object" },
+        "expiresAtMs": { "type": "number" },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "senderVisitorId",
+        "senderLabel",
+        "senderCountryCode",
+        "senderCountryName",
+        "senderPet",
+        "text",
+        "linkUrl",
+        "linkDomain",
+        "linkTitle",
+        "photoDataUrl",
+        "expiresAtMs",
+        "createdAtMs",
+        "createdAt"
+      ]
+    },
+    "DirectRoomParticipant": {
+      "title": "DirectRoomParticipant",
+      "description": "Active seated participant inside a 1-on-1 or Group Cozy Room (up to 8 participants) with pet customization, country flag, and seat color index.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomId": { "type": "string", "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "countryCode": { "type": "string", "minLength": 2, "maxLength": 3 },
+        "countryName": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "pet": { "type": "object" },
+        "colorIndex": { "type": "number" },
+        "joinedAtMs": { "type": "number" },
+        "lastSeenMs": { "type": "number" },
+        "active": { "type": "boolean" },
+        "expiresAtMs": { "type": "number" },
+        "updatedAtMs": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "label",
+        "countryCode",
+        "countryName",
+        "pet",
+        "colorIndex",
+        "joinedAtMs",
+        "lastSeenMs",
+        "active",
+        "expiresAtMs",
+        "updatedAtMs",
+        "updatedAt"
+      ]
+    },
+    "DirectRoomStroke": {
+      "title": "DirectRoomStroke",
+      "description": "Throttled doodle stroke batch inside a Direct or Group Cozy Room Shared Sketchpad.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomId": { "type": "string", "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorVisitorId": { "type": "string", "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorLabel": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "color": { "type": "string", "maxLength": 7, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "width": { "type": "number" },
+        "points": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 160 },
+        "expiresAtMs": { "type": "number" },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "authorVisitorId",
+        "authorLabel",
+        "color",
+        "width",
+        "points",
+        "expiresAtMs",
+        "createdAtMs",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile, daily streak, and today's completed activities."
+    },
+    "/users/{userId}/progress/{progressId}": {
+      "schema": { "$ref": "#/entities/PlaygroundProgress" },
+      "description": "User playground game scores and language learning progress."
+    },
+    "/users/{userId}/companion/{companionId}": {
+      "schema": { "$ref": "#/entities/SunbeamCompanionState" },
+      "description": "User living companion, Sun Drops, daily quests, badges, and daily ritual state."
+    },
+    "/users/{userId}/timeCapsules/{capsuleId}": {
+      "schema": { "$ref": "#/entities/TimeCapsule" },
+      "description": "Sealed Time Capsule letters to the user's future self."
+    },
+    "/users/{userId}/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/CozyCornerRoom" },
+      "description": "Saved Cozy Corner sandbox room layout."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/UserBookmark" },
+      "description": "User's liked and bookmarked rewards and bottles."
+    },
+    "/dailyPolls/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyPoll" },
+      "description": "Global vote counters for Today's Sunbeam Would You Rather poll."
+    },
+    "/dailyPolls/{dateKey}/votes/{voterId}": {
+      "schema": { "$ref": "#/entities/DailyPollVote" },
+      "description": "Per-user vote lock preventing duplicate daily votes."
+    },
+    "/bottles/{bottleId}": {
+      "schema": { "$ref": "#/entities/KindnessBottle" },
+      "description": "Kindness bottles cast into the digital ocean."
+    },
+    "/gratitudeNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/GratitudeNote" },
+      "description": "Sticky-note replies on the Daily Gratitude Wall."
+    },
+    "/cafePresence/{visitorId}": {
+      "schema": { "$ref": "#/entities/CafePresence" },
+      "description": "Active visitors sitting in the Live Cozy Café lounge."
+    },
+    "/cafeGestures/{gestureId}": {
+      "schema": { "$ref": "#/entities/CafeGesture" },
+      "description": "Silent warm gestures sent between Live Cozy Café visitors."
+    },
+    "/cafeTableEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/CafeTableEvent" },
+      "description": "Shared Café Table interactions including live Pet Visits, Pokes, Tea Clinks, and Confetti."
+    },
+    "/ecosystems/{monthKey}/elements/{elementId}": {
+      "schema": { "$ref": "#/entities/EcosystemElement" },
+      "description": "Monthly Living Ecosystem panoramic supporter & community nature elements."
+    },
+    "/ecosystemPokes/{pokeId}": {
+      "schema": { "$ref": "#/entities/EcosystemPoke" },
+      "description": "Warm gardener pokes and water celebrations for ecosystem elements."
+    },
+    "/billboardTiles/{tileId}": {
+      "schema": { "$ref": "#/entities/BillboardTile" },
+      "description": "15-Page Supporter Billboard tiles with interactive triggers and admin photo approval."
+    },
+    "/moodNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/MoodMatchNote" },
+      "description": "Kindred Mood Match anonymous/friendly uplifting notes by emotion."
+    },
+    "/emberLetters/{letterId}": {
+      "schema": { "$ref": "#/entities/EmberArchiveLetter" },
+      "description": "Anonymous Ash & Ember Archive letters with zero PII."
+    },
+    "/sunshineForest/{docId}": {
+      "schema": { "$ref": "#/entities/SunshineForestMeta" },
+      "description": "Shared Sunshine Forest milestone counter doc."
+    },
+    "/sunshineForest/{docId}/plantings/{plantId}": {
+      "schema": { "$ref": "#/entities/ForestPlanting" },
+      "description": "Dedicated sunflowers, Sunbeam trees, and glowing mushrooms in the shared forest."
+    },
+    "/adminConfig/{docId}": {
+      "schema": { "$ref": "#/entities/AdminSecurityConfig" },
+      "description": "Admin-only secondary passcode hash configuration."
+    },
+    "/globalState/{docId}": {
+      "schema": { "$ref": "#/entities/GlobalMascotStage" },
+      "description": "Shared real-time global mascot scene controlled by supporters."
+    },
+    "/users/{userId}/sanctuary/{studioId}": {
+      "schema": { "$ref": "#/entities/SanctuaryStudioState" },
+      "description": "Personal Sanctuary animal studio customization, daily tactile care rituals, and 30-day evolution."
+    },
+    "/users/{userId}/savedSongs/{songId}": {
+      "schema": { "$ref": "#/entities/SavedSongProgress" },
+      "description": "Permanently locked Language Lab songs and mastered lyric lines."
+    },
+    "/users/{userId}/jukebox/{trackId}": {
+      "schema": { "$ref": "#/entities/SavedJukeboxTrack" },
+      "description": "Old-school vinyl classics saved from Spin a Random Classic."
+    },
+    "/users/{userId}/study/{docId}": {
+      "schema": { "$ref": "#/entities/StudyGoalsState" },
+      "description": "Student Study Room Daily Goal Clipboard (docId=goals) and Adult Study Fuel Target (docId=fuel)."
+    },
+    "/users/{userId}/studyItems/{itemId}": {
+      "schema": { "$ref": "#/entities/StudyPinboardItem" },
+      "description": "Student Study Room notes, flashcards, and compressed reference images."
+    },
+    "/referrals/{referredUid}": {
+      "schema": { "$ref": "#/entities/VerifiedReferral" },
+      "description": "Verified friend referrals unlocking Sunbeam Crystals and Garden rewards."
+    },
+    "/referralNudges/{nudgeId}": {
+      "schema": { "$ref": "#/entities/ReferralNudge" },
+      "description": "Warm friend nudges delivered in-app to verified invited friends."
+    },
+    "/sharedRooms/{ownerUid}": {
+      "schema": { "$ref": "#/entities/SharedCozyRoom" },
+      "description": "Publicly visitable Cozy Corner room + Sanctuary companion snapshots for friend room links."
+    },
+    "/sharedRooms/{ownerUid}/guestbook/{noteId}": {
+      "schema": { "$ref": "#/entities/RoomGuestbookNote" },
+      "description": "Sticky-note guestbook entries on a user's shared Cozy Room wall."
+    },
+    "/cloudHopScores/{entryId}": {
+      "schema": { "$ref": "#/entities/CloudHopScore" },
+      "description": "Weekly Cloud Hop arcade leaderboard scores."
+    },
+    "/globalState/kindnessRoulette": {
+      "schema": { "$ref": "#/entities/GlobalKindnessMeta" },
+      "description": "Live Global Random Acts of Kindness Roulette completion counter."
+    },
+    "/globalState/hourlyCoop": {
+      "schema": { "$ref": "#/entities/HourlyCoopChallenge" },
+      "description": "Live Hourly Community Co-Op Challenge counter and Golden Hour celebration timer."
+    },
+    "/parkPlaydates/{ownerUid}": {
+      "schema": { "$ref": "#/entities/ParkPlaydate" },
+      "description": "Neighborhood Park Pet Playdates where customized pets stroll and receive high-fives."
+    },
+    "/cafeTableNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/CafeTableNote" },
+      "description": "Moderated public sticky notes pinned onto shared cafe tables."
+    },
+    "/tableMatchRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/TableMatchRoom" },
+      "description": "Live two-visitor Table Match sessions by country and pet."
+    },
+    "/tableMatchPrompts/{promptId}": {
+      "schema": { "$ref": "#/entities/TableMatchPrompt" },
+      "description": "Stored visitor Table Match rounds used for honest dated async fallback and moderation."
+    },
+    "/keyRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/KeyRoom" },
+      "description": "Table Key rooms unlocked or appealed after finishing a #key= challenge, supporting 3 turns and 24-hour expiration."
+    },
+    "/globalState/studyKitStorefront": {
+      "schema": { "$ref": "#/entities/StudyKitStorefront" },
+      "description": "Admin-editable external checkout URL for Language Lyric & Study Kit packs."
+    },
+    "/globalState/dailyOverride": {
+      "schema": { "$ref": "#/entities/DailyOverrideConfig" },
+      "description": "Optional Admin Featured Today Override pinning daily challenge, stat benchmark, or Sing & Learn song on a target YYYY-MM-DD date."
+    },
+    "/directRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/DirectRoom" },
+      "description": "Private 1-on-1 (#chatroom=...) and Group Hangout (#grouproom=...) Cozy Rooms with 24-hour auto-expiration and Leave & Clear deletion."
+    },
+    "/directRooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/DirectRoomMessage" },
+      "description": "24-hour expiring room messages, <=100KB Canvas JPEG snapshots, and validated HTTPS link preview metadata."
+    },
+    "/directRooms/{roomId}/participants/{participantId}": {
+      "schema": { "$ref": "#/entities/DirectRoomParticipant" },
+      "description": "Active seated participants (up to 8) with customized pets, country flags, and bubble color assignments."
+    },
+    "/directRooms/{roomId}/strokes/{strokeId}": {
+      "schema": { "$ref": "#/entities/DirectRoomStroke" },
+      "description": "Live Shared Sketchpad throttled brush stroke batches."
+    }
+  }
+}

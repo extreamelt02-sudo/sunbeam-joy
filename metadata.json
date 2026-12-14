@@ -1,0 +1,6 @@
+{
+  "name": "Sunbeam — Cozy Daily Joy",
+  "description": "A warm, ad-free corner of the internet with quick feel-good activities, wholesome rewards, and gentle pay-it-forward support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

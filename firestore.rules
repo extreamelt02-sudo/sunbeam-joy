@@ -1,0 +1,3391 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(dateKey) {
+      return dateKey is string && dateKey.size() == 10 && dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.uid == 'VDMOEYffDDUf40gUOOacFJ4FqC73'
+        || (isVerifiedUser() && request.auth.token.email == 'extreamelt02@gmail.com')
+      );
+    }
+
+    // Validation Blueprint: AdminSecurityConfig
+    function isValidAdminSecurity(data) {
+      return data.keys().hasAll(['passcodeHash', 'salt', 'updatedAt'])
+        && data.keys().hasOnly(['passcodeHash', 'salt', 'updatedAt'])
+        && data.passcodeHash is string && data.passcodeHash.size() >= 32 && data.passcodeHash.size() <= 128
+        && data.salt is string && data.salt.size() >= 16 && data.salt.size() <= 64
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'bio',
+          'streakCount',
+          'longestStreak',
+          'totalCheckIns',
+          'totalActivitiesCompleted',
+          'lastCheckInDate',
+          'recentCheckInDates',
+          'todayActivities',
+          'todayActivitiesDate',
+          'dailyGratitudeNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'bio',
+          'streakCount',
+          'longestStreak',
+          'totalCheckIns',
+          'totalActivitiesCompleted',
+          'lastCheckInDate',
+          'recentCheckInDates',
+          'todayActivities',
+          'todayActivitiesDate',
+          'dailyGratitudeNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && (!('email' in data) || (data.email is string && data.email.size() <= 120))
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50
+        && data.bio is string && data.bio.size() <= 160
+        && data.streakCount is number && data.streakCount >= 0 && data.streakCount <= 100000
+        && data.longestStreak is number && data.longestStreak >= 0 && data.longestStreak <= 100000
+        && data.totalCheckIns is number && data.totalCheckIns >= 0 && data.totalCheckIns <= 100000
+        && data.totalActivitiesCompleted is number && data.totalActivitiesCompleted >= 0 && data.totalActivitiesCompleted <= 1000000
+        && data.lastCheckInDate is string && data.lastCheckInDate.size() <= 10
+        && data.recentCheckInDates is list && data.recentCheckInDates.size() <= 14
+        && (data.recentCheckInDates.size() == 0 || (data.recentCheckInDates[0] is string && data.recentCheckInDates[0].size() <= 10))
+        && data.todayActivities is list && data.todayActivities.size() <= 3
+        && (data.todayActivities.size() == 0 || (data.todayActivities[0] is string && data.todayActivities[0].size() <= 20))
+        && data.todayActivitiesDate is string && data.todayActivitiesDate.size() <= 10
+        && data.dailyGratitudeNote is string && data.dailyGratitudeNote.size() <= 280
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: UserBookmark
+    function isValidBookmark(data, userId, bookmarkId) {
+      return data.keys().hasAll(['userId', 'itemId', 'kind', 'title', 'liked', 'bookmarked', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'itemId', 'kind', 'title', 'liked', 'bookmarked', 'updatedAt'])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.itemId is string && data.itemId == bookmarkId && data.itemId.size() <= 64
+        && data.kind is string && data.kind in ['video', 'recipe', 'quote', 'bottle']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.liked is bool
+        && data.bookmarked is bool
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: PlaygroundProgress
+    function isValidPlaygroundProgress(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'arcadeBestScore',
+          'asteroidsCleared',
+          'languageXp',
+          'masteredPhraseIds',
+          'kindnessAllocated',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'arcadeBestScore',
+          'asteroidsCleared',
+          'languageXp',
+          'masteredPhraseIds',
+          'completedSongIds',
+          'kindnessAllocated',
+          'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.arcadeBestScore is number && data.arcadeBestScore >= 0 && data.arcadeBestScore <= 10000000
+        && data.asteroidsCleared is number && data.asteroidsCleared >= 0 && data.asteroidsCleared <= 10000000
+        && data.languageXp is number && data.languageXp >= 0 && data.languageXp <= 10000000
+        && data.masteredPhraseIds is list && data.masteredPhraseIds.size() <= 60
+        && (data.masteredPhraseIds.size() == 0 || (data.masteredPhraseIds[0] is string && data.masteredPhraseIds[0].size() <= 40))
+        && (!('completedSongIds' in data) || (
+          data.completedSongIds is list
+          && data.completedSongIds.size() <= 30
+          && (data.completedSongIds.size() == 0 || (data.completedSongIds[0] is string && data.completedSongIds[0].size() <= 40))
+        ))
+        && data.kindnessAllocated is number && data.kindnessAllocated >= 0 && data.kindnessAllocated <= 10000000
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: SunbeamCompanionState
+    function isValidCompanionState(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'species',
+          'name',
+          'sunDrops',
+          'affectionXp',
+          'level',
+          'equippedAccessory',
+          'lastCareDate',
+          'seedsXp',
+          'questDateKey',
+          'completedQuests',
+          'unlockedBadges',
+          'ritualDateKey',
+          'lyricMysterySolved',
+          'riddleSolved',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'species',
+          'name',
+          'sunDrops',
+          'affectionXp',
+          'level',
+          'equippedAccessory',
+          'lastCareDate',
+          'seedsXp',
+          'questDateKey',
+          'completedQuests',
+          'unlockedBadges',
+          'ritualDateKey',
+          'lyricMysterySolved',
+          'riddleSolved',
+          'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.species is string && data.species in ['cat', 'sprout', 'fox']
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 30
+        && data.sunDrops is number && data.sunDrops >= 0 && data.sunDrops <= 1000000
+        && data.affectionXp is number && data.affectionXp >= 0 && data.affectionXp <= 1000000
+        && data.level is number && data.level >= 1 && data.level <= 1000
+        && data.equippedAccessory is string && data.equippedAccessory in ['none', 'scarf', 'hat', 'cushion', 'teacup', 'collar']
+        && data.lastCareDate is string && data.lastCareDate.size() <= 10
+        && data.seedsXp is number && data.seedsXp >= 0 && data.seedsXp <= 1000000
+        && data.questDateKey is string && data.questDateKey.size() <= 10
+        && data.completedQuests is list && data.completedQuests.size() <= 5
+        && (data.completedQuests.size() == 0 || (data.completedQuests[0] is string && data.completedQuests[0].size() <= 30))
+        && data.unlockedBadges is list && data.unlockedBadges.size() <= 20
+        && (data.unlockedBadges.size() == 0 || (data.unlockedBadges[0] is string && data.unlockedBadges[0].size() <= 40))
+        && data.ritualDateKey is string && data.ritualDateKey.size() <= 10
+        && data.lyricMysterySolved is bool
+        && data.riddleSolved is bool
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: TimeCapsule
+    function isValidTimeCapsule(data, userId, capsuleId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'letter',
+          'unlockPeriod',
+          'unlockAtMs',
+          'opened',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'letter',
+          'unlockPeriod',
+          'unlockAtMs',
+          'opened',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id == capsuleId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.letter is string && data.letter.size() >= 2 && data.letter.size() <= 600
+        && data.unlockPeriod is string && data.unlockPeriod in ['7d', '30d', '6m']
+        && data.unlockAtMs is number && data.unlockAtMs > 0
+        && data.opened is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: CozyCornerRoom
+    function isValidCozyCornerRoom(data, userId) {
+      return data.keys().hasAll(['userId', 'weather', 'items', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'weather', 'theme', 'items', 'updatedAt'])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.weather is string && data.weather in ['sunny', 'rainy', 'snowy']
+        && (!('theme' in data) || (data.theme is string && data.theme in ['attic_loft', 'greenhouse', 'rainy_tram', 'night_observatory']))
+        && data.items is list && data.items.size() <= 24
+        && (
+          data.items.size() == 0 || (
+            data.items[0] is map
+            && data.items[0].keys().hasAll(['id', 'kind', 'x', 'y'])
+            && data.items[0].keys().hasOnly(['id', 'kind', 'x', 'y'])
+            && data.items[0].id is string && data.items[0].id.size() <= 64
+            && data.items[0].kind is string && data.items[0].kind.size() <= 30
+            && data.items[0].x is number && data.items[0].x >= 0 && data.items[0].x <= 1000
+            && data.items[0].y is number && data.items[0].y >= 0 && data.items[0].y <= 1000
+          )
+        )
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: DailyPoll & DailyPollVote
+    function isValidDailyPoll(data, dateKey) {
+      return data.keys().hasAll(['dateKey', 'optionACount', 'optionBCount', 'updatedAt'])
+        && data.keys().hasOnly(['dateKey', 'optionACount', 'optionBCount', 'updatedAt'])
+        && data.dateKey is string && data.dateKey == dateKey && isValidDateKey(data.dateKey)
+        && data.optionACount is number && data.optionACount >= 0 && data.optionACount <= 10000000
+        && data.optionBCount is number && data.optionBCount >= 0 && data.optionBCount <= 10000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPollVote(data, dateKey, voterId) {
+      return data.keys().hasAll(['userId', 'dateKey', 'choice', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'dateKey', 'choice', 'createdAt'])
+        && data.userId is string && data.userId == voterId && data.userId == request.auth.uid
+        && data.dateKey is string && data.dateKey == dateKey && isValidDateKey(data.dateKey)
+        && data.choice is string && data.choice in ['a', 'b']
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: KindnessBottle
+    function isValidBottle(data, bottleId) {
+      return data.keys().hasAll([
+          'id',
+          'authorId',
+          'authorName',
+          'message',
+          'heartsCount',
+          'reportedCount',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'authorId',
+          'authorName',
+          'message',
+          'heartsCount',
+          'reportedCount',
+          'status',
+          'featured',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id == bottleId && isValidId(data.id)
+        && data.authorId is string && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 50
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 200
+        && data.heartsCount is number && data.heartsCount >= 0 && data.heartsCount <= 1000000
+        && data.reportedCount is number && data.reportedCount >= 0 && data.reportedCount <= 10000
+        && data.status is string && data.status in ['active', 'hidden']
+        && (!('featured' in data) || data.featured is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: GratitudeNote
+    function isValidGratitudeNote(data, noteId) {
+      return data.keys().hasAll([
+          'id',
+          'dateKey',
+          'authorId',
+          'authorName',
+          'colorTheme',
+          'message',
+          'reactHeart',
+          'reactTea',
+          'reactSun',
+          'reportedCount',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'dateKey',
+          'authorId',
+          'authorName',
+          'colorTheme',
+          'message',
+          'reactHeart',
+          'reactTea',
+          'reactSun',
+          'reportedCount',
+          'status',
+          'featured',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id == noteId && isValidId(data.id)
+        && data.dateKey is string && data.dateKey.size() == 10
+        && data.authorId is string && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 50
+        && data.colorTheme is string && data.colorTheme in ['cream', 'sage', 'terracotta']
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 220
+        && data.reactHeart is number && data.reactHeart >= 0 && data.reactHeart <= 1000000
+        && data.reactTea is number && data.reactTea >= 0 && data.reactTea <= 1000000
+        && data.reactSun is number && data.reactSun >= 0 && data.reactSun <= 1000000
+        && data.reportedCount is number && data.reportedCount >= 0 && data.reportedCount <= 10000
+        && data.status is string && data.status in ['active', 'hidden']
+        && (!('featured' in data) || data.featured is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMonthKey(monthKey) {
+      return monthKey is string && monthKey.size() == 7 && monthKey.matches('^[0-9]{4}-[0-9]{2}$');
+    }
+
+    // Validation Blueprint: CafePresence
+    function isValidCafePresence(data, visitorId) {
+      return data.keys().hasAll([
+          'visitorId',
+          'displayName',
+          'avatarKind',
+          'statusBadge',
+          'seatIndex',
+          'lastSeenMs',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'visitorId',
+          'displayName',
+          'avatarKind',
+          'statusBadge',
+          'seatIndex',
+          'tableNumber',
+          'petSpecies',
+          'petName',
+          'petPrimaryColor',
+          'petSecondaryColor',
+          'petAccessory',
+          'lastSeenMs',
+          'updatedAt'
+        ])
+        && data.visitorId is string && data.visitorId == visitorId && data.visitorId == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40
+        && data.avatarKind is string && data.avatarKind in ['cat', 'sprout', 'fox']
+        && data.statusBadge is string && data.statusBadge in [
+          'Studying with rain',
+          'Drinking tea',
+          'Taking a deep breath',
+          'Learning Spanish lyrics'
+        ]
+        && data.seatIndex is number && data.seatIndex >= 0 && data.seatIndex <= 11
+        && (!('tableNumber' in data) || (data.tableNumber is number && data.tableNumber >= 1 && data.tableNumber <= 6))
+        && (!('petSpecies' in data) || (data.petSpecies is string && data.petSpecies in ['flamingo', 'cat', 'tiger', 'lion', 'elephant', 'snake', 'fox', 'sprout', 'toucan', 'chameleon', 'redpanda', 'axolotl']))
+        && (!('petName' in data) || (data.petName is string && data.petName.size() <= 30))
+        && (!('petPrimaryColor' in data) || (data.petPrimaryColor is string && data.petPrimaryColor.size() == 7 && data.petPrimaryColor.matches('^#[0-9a-fA-F]{6}$')))
+        && (!('petSecondaryColor' in data) || (data.petSecondaryColor is string && data.petSecondaryColor.size() == 7 && data.petSecondaryColor.matches('^#[0-9a-fA-F]{6}$')))
+        && (!('petAccessory' in data) || (data.petAccessory is string && data.petAccessory in ['none', 'crown', 'scarf', 'glasses', 'flower_crown', 'wizard_hat']))
+        && data.lastSeenMs is number && data.lastSeenMs > 0
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: CafeGesture
+    function isValidCafeGesture(data, gestureId) {
+      return data.keys().hasAll([
+          'id',
+          'fromUserId',
+          'fromName',
+          'toUserId',
+          'gesture',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'fromUserId',
+          'fromName',
+          'toUserId',
+          'gesture',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.id is string && data.id == gestureId && isValidId(data.id)
+        && data.fromUserId is string && data.fromUserId == request.auth.uid
+        && data.fromName is string && data.fromName.size() >= 1 && data.fromName.size() <= 40
+        && data.toUserId is string && isValidId(data.toUserId)
+        && data.gesture is string && data.gesture in ['mug', 'spark', 'wave']
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: SunshineForestMeta & ForestPlanting
+    function isValidForestMeta(data) {
+      return data.keys().hasAll(['totalPlanted', 'updatedAt'])
+        && data.keys().hasOnly(['totalPlanted', 'updatedAt'])
+        && data.totalPlanted is number && data.totalPlanted >= 742 && data.totalPlanted <= 10000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidForestPlanting(data, plantId) {
+      return data.keys().hasAll([
+          'id',
+          'authorId',
+          'planterName',
+          'kind',
+          'wish',
+          'x',
+          'y',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'authorId',
+          'planterName',
+          'kind',
+          'wish',
+          'featured',
+          'x',
+          'y',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.id is string && data.id == plantId && isValidId(data.id)
+        && data.authorId is string && isValidId(data.authorId)
+        && data.planterName is string && data.planterName.size() >= 1 && data.planterName.size() <= 30
+        && data.kind is string && data.kind in ['sunflower', 'tree', 'mushroom']
+        && data.wish is string && data.wish.size() <= 50
+        && (!('featured' in data) || data.featured is bool)
+        && data.x is number && data.x >= 40 && data.x <= 960
+        && data.y is number && data.y >= 120 && data.y <= 420
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: GlobalMascotStage
+    function isValidGlobalMascotStage(data) {
+      return data.keys().hasAll([
+          'species',
+          'coatColor',
+          'environment',
+          'actionState',
+          'supporterName',
+          'tipTier',
+          'transformationsCount',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'species',
+          'coatColor',
+          'environment',
+          'actionState',
+          'supporterName',
+          'tipTier',
+          'transformationsCount',
+          'updatedAt'
+        ])
+        && data.species is string && data.species in ['flamingo', 'tiger', 'cat', 'lion', 'elephant', 'snake']
+        && data.coatColor is string && data.coatColor in ['classic', 'cosmic_blue', 'sunset_gold', 'galaxy_purple', 'emerald_mint', 'rose_pink']
+        && data.environment is string && data.environment in ['christmas_tree', 'milky_way', 'tokyo_rooftop', 'tropical_beach']
+        && data.actionState is string && data.actionState in ['sleeping', 'space_glide', 'sipping_cocoa', 'cosmic_battle']
+        && data.supporterName is string && data.supporterName.size() >= 1 && data.supporterName.size() <= 40
+        && data.tipTier is number && data.tipTier in [2, 5]
+        && data.transformationsCount is number && data.transformationsCount >= 1 && data.transformationsCount <= 10000000
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: SanctuaryStudioState
+    function isValidSanctuaryStudio(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'species',
+          'petName',
+          'primaryColor',
+          'secondaryColor',
+          'pattern',
+          'accessory',
+          'unlockedCosmicColors',
+          'bondingDays',
+          'lastBondDate',
+          'careHistoryDates',
+          'completedRitualsToday',
+          'ritualDateKey',
+          'flamingoWins',
+          'flamingoBestScore',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'species',
+          'petName',
+          'primaryColor',
+          'secondaryColor',
+          'pattern',
+          'accessory',
+          'unlockedCosmicColors',
+          'bondingDays',
+          'lastBondDate',
+          'careHistoryDates',
+          'completedRitualsToday',
+          'ritualDateKey',
+          'flamingoWins',
+          'flamingoBestScore',
+          'starShards',
+          'beakGradient',
+          'unlockedSpecies',
+          'unlockedPalettes',
+          'unlockedPatterns',
+          'unlockedAccessories',
+          'unlockedBeakGradients',
+          'supporterPerkUnlocked',
+          'supporterAuraEnabled',
+          'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.species is string && data.species in ['flamingo', 'cat', 'tiger', 'lion', 'elephant', 'snake', 'fox', 'sprout', 'toucan', 'chameleon', 'redpanda', 'axolotl']
+        && data.petName is string && data.petName.size() >= 1 && data.petName.size() <= 30
+        && data.primaryColor is string && data.primaryColor.size() == 7 && data.primaryColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.secondaryColor is string && data.secondaryColor.size() == 7 && data.secondaryColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.pattern is string && data.pattern in ['solid', 'speckles', 'stripes', 'heart', 'ombre']
+        && data.accessory is string && data.accessory in ['none', 'crown', 'scarf', 'glasses', 'flower_crown', 'wizard_hat']
+        && data.unlockedCosmicColors is list && data.unlockedCosmicColors.size() <= 8
+        && (data.unlockedCosmicColors.size() == 0 || (data.unlockedCosmicColors[0] is string && data.unlockedCosmicColors[0].size() <= 30))
+        && data.bondingDays is number && data.bondingDays >= 0 && data.bondingDays <= 3650
+        && data.lastBondDate is string && data.lastBondDate.size() <= 10
+        && data.careHistoryDates is list && data.careHistoryDates.size() <= 30
+        && (data.careHistoryDates.size() == 0 || (data.careHistoryDates[0] is string && data.careHistoryDates[0].size() <= 10))
+        && data.completedRitualsToday is list && data.completedRitualsToday.size() <= 3
+        && (data.completedRitualsToday.size() == 0 || (data.completedRitualsToday[0] is string && data.completedRitualsToday[0].size() <= 20))
+        && data.ritualDateKey is string && data.ritualDateKey.size() <= 10
+        && data.flamingoWins is number && data.flamingoWins >= 0 && data.flamingoWins <= 1000000
+        && data.flamingoBestScore is number && data.flamingoBestScore >= 0 && data.flamingoBestScore <= 10000000
+        && (!('starShards' in data) || (data.starShards is number && data.starShards >= 0 && data.starShards <= 1000000))
+        && (!('beakGradient' in data) || (data.beakGradient is string && data.beakGradient in ['sunset_classic', 'mango_flame', 'aurora_prism', 'starlight_gold']))
+        && (!('unlockedSpecies' in data) || (data.unlockedSpecies is list && data.unlockedSpecies.size() <= 16 && (data.unlockedSpecies.size() == 0 || (data.unlockedSpecies[0] is string && data.unlockedSpecies[0].size() <= 24))))
+        && (!('unlockedPalettes' in data) || (data.unlockedPalettes is list && data.unlockedPalettes.size() <= 30 && (data.unlockedPalettes.size() == 0 || (data.unlockedPalettes[0] is string && data.unlockedPalettes[0].size() <= 24))))
+        && (!('unlockedPatterns' in data) || (data.unlockedPatterns is list && data.unlockedPatterns.size() <= 10 && (data.unlockedPatterns.size() == 0 || (data.unlockedPatterns[0] is string && data.unlockedPatterns[0].size() <= 24))))
+        && (!('unlockedAccessories' in data) || (data.unlockedAccessories is list && data.unlockedAccessories.size() <= 12 && (data.unlockedAccessories.size() == 0 || (data.unlockedAccessories[0] is string && data.unlockedAccessories[0].size() <= 24))))
+        && (!('unlockedBeakGradients' in data) || (data.unlockedBeakGradients is list && data.unlockedBeakGradients.size() <= 8 && (data.unlockedBeakGradients.size() == 0 || (data.unlockedBeakGradients[0] is string && data.unlockedBeakGradients[0].size() <= 24))))
+        && (!('supporterPerkUnlocked' in data) || data.supporterPerkUnlocked is bool)
+        && (!('supporterAuraEnabled' in data) || data.supporterAuraEnabled is bool)
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: SavedSongProgress
+    function isValidSavedSongProgress(data, userId, songId) {
+      return data.keys().hasAll([
+          'userId',
+          'songId',
+          'title',
+          'artist',
+          'language',
+          'youtubeId',
+          'isCustom',
+          'customLines',
+          'masteredLineIds',
+          'isCompleted',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'songId',
+          'title',
+          'artist',
+          'language',
+          'youtubeId',
+          'isCustom',
+          'customLines',
+          'masteredLineIds',
+          'isCompleted',
+          'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.songId is string && data.songId == songId && isValidId(data.songId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.artist is string && data.artist.size() >= 1 && data.artist.size() <= 80
+        && data.language is string && data.language.size() >= 1 && data.language.size() <= 40
+        && data.youtubeId is string && data.youtubeId.size() >= 5 && data.youtubeId.size() <= 20
+        && data.isCustom is bool
+        && data.customLines is list && data.customLines.size() <= 12
+        && (data.customLines.size() == 0 || (data.customLines[0] is string && data.customLines[0].size() <= 200))
+        && data.masteredLineIds is list && data.masteredLineIds.size() <= 20
+        && (data.masteredLineIds.size() == 0 || (data.masteredLineIds[0] is string && data.masteredLineIds[0].size() <= 40))
+        && data.isCompleted is bool
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: SavedJukeboxTrack
+    function isValidSavedJukeboxTrack(data, userId, trackId) {
+      return data.keys().hasAll([
+          'userId',
+          'trackId',
+          'title',
+          'artist',
+          'year',
+          'youtubeId',
+          'story',
+          'savedAtMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'trackId',
+          'title',
+          'artist',
+          'year',
+          'youtubeId',
+          'story',
+          'savedAtMs',
+          'createdAt'
+        ])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.trackId is string && data.trackId == trackId && isValidId(data.trackId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.artist is string && data.artist.size() >= 1 && data.artist.size() <= 80
+        && data.year is string && data.year.size() >= 2 && data.year.size() <= 16
+        && data.youtubeId is string && data.youtubeId.size() >= 5 && data.youtubeId.size() <= 20
+        && data.story is string && data.story.size() <= 280
+        && data.savedAtMs is number && data.savedAtMs > 0
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: StudyGoalsState
+    function isValidStudyGoals(data, userId) {
+      return data.keys().hasAll(['userId', 'mainGoal', 'checkIns', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'mainGoal', 'checkIns', 'updatedAt'])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.mainGoal is string && data.mainGoal.size() <= 160
+        && data.checkIns is list && data.checkIns.size() <= 20
+        && (
+          data.checkIns.size() == 0 || (
+            data.checkIns[0] is map
+            && data.checkIns[0].keys().hasAll(['id', 'dateKey', 'mood', 'note'])
+            && data.checkIns[0].keys().hasOnly(['id', 'dateKey', 'mood', 'note'])
+            && data.checkIns[0].id is string && data.checkIns[0].id.size() <= 40
+            && data.checkIns[0].dateKey is string && data.checkIns[0].dateKey.size() <= 16
+            && data.checkIns[0].mood is string && data.checkIns[0].mood in ['forward', 'struggled']
+            && data.checkIns[0].note is string && data.checkIns[0].note.size() <= 220
+          )
+        )
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: StudyFuelTarget (Adult 18+ safety floored)
+    function isValidStudyFuelTarget(data, userId) {
+      return data.keys().hasOnly([
+          'userId',
+          'adultConfirmed',
+          'age',
+          'sex',
+          'unitSystem',
+          'heightCm',
+          'weightKg',
+          'activityLevel',
+          'goalPace',
+          'tdeeKcal',
+          'targetKcal',
+          'proteinGrams',
+          'carbsGrams',
+          'fatsGrams',
+          'waterMl',
+          'updatedAt'
+        ])
+        && data.keys().size() == 16
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.adultConfirmed == true
+        && data.age is number && data.age >= 18 && data.age <= 99
+        && data.sex is string && data.sex in ['female', 'male']
+        && data.unitSystem is string && data.unitSystem in ['metric', 'imperial']
+        && data.heightCm is number && data.heightCm >= 120 && data.heightCm <= 235
+        && data.weightKg is number && data.weightKg >= 35 && data.weightKg <= 250
+        && data.activityLevel is string && data.activityLevel in ['sedentary', 'light', 'moderate', 'active']
+        && data.goalPace is string && data.goalPace in ['maintenance', 'surplus', 'deficit']
+        && data.tdeeKcal is number && data.tdeeKcal >= 1000 && data.tdeeKcal <= 6500
+        && data.targetKcal is number && data.targetKcal <= 7000
+        && ((data.sex == 'male' && data.targetKcal >= 1500) || (data.sex == 'female' && data.targetKcal >= 1200))
+        && data.proteinGrams is number && data.proteinGrams >= 30 && data.proteinGrams <= 450
+        && data.carbsGrams is number && data.carbsGrams >= 50 && data.carbsGrams <= 900
+        && data.fatsGrams is number && data.fatsGrams >= 20 && data.fatsGrams <= 250
+        && data.waterMl is number && data.waterMl >= 1500 && data.waterMl <= 4500
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: StudyPinboardItem
+    function isValidStudyItem(data, userId, itemId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'kind',
+          'title',
+          'body',
+          'backText',
+          'done',
+          'imageDataUrl',
+          'createdAtMs',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'kind',
+          'title',
+          'body',
+          'backText',
+          'done',
+          'imageDataUrl',
+          'createdAtMs',
+          'updatedAt'
+        ])
+        && data.id is string && data.id == itemId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.kind is string && data.kind in ['note', 'flashcard', 'photo']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.body is string && data.body.size() <= 400
+        && data.backText is string && data.backText.size() <= 300
+        && data.done is bool
+        && data.imageDataUrl is string && data.imageDataUrl.size() <= 210000
+        && (data.imageDataUrl == '' || data.imageDataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'))
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: VerifiedReferral & ReferralNudge
+    function isValidReferral(data, referredUid) {
+      return data.keys().hasAll(['referredUid', 'referrerUid', 'referredName', 'crystalKind', 'createdAt'])
+        && data.keys().hasOnly(['referredUid', 'referrerUid', 'referredName', 'crystalKind', 'createdAt'])
+        && data.referredUid is string && data.referredUid == referredUid && data.referredUid == request.auth.uid
+        && data.referrerUid is string && isValidId(data.referrerUid) && data.referrerUid != request.auth.uid
+        && data.referredName is string && data.referredName.size() >= 1 && data.referredName.size() <= 40
+        && data.crystalKind is string && data.crystalKind in ['citrine', 'rose_quartz', 'aquamarine', 'amethyst']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReferralNudge(data, nudgeId) {
+      return data.keys().hasAll(['id', 'fromUserId', 'fromName', 'toUserId', 'read', 'createdAtMs', 'createdAt'])
+        && data.keys().hasOnly(['id', 'fromUserId', 'fromName', 'toUserId', 'read', 'createdAtMs', 'createdAt'])
+        && data.id is string && data.id == nudgeId && isValidId(data.id)
+        && data.fromUserId is string && isValidId(data.fromUserId)
+        && data.fromName is string && data.fromName.size() >= 1 && data.fromName.size() <= 40
+        && data.toUserId is string && isValidId(data.toUserId)
+        && data.read is bool
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: CafeTableEvent
+    function isValidCafeTableEvent(data, eventId) {
+      return data.keys().hasAll([
+          'id',
+          'tableNumber',
+          'fromUserId',
+          'fromName',
+          'eventKind',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'tableNumber',
+          'fromUserId',
+          'fromName',
+          'eventKind',
+          'petSpecies',
+          'petName',
+          'petPrimaryColor',
+          'petSecondaryColor',
+          'petAccessory',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.id is string && data.id == eventId && isValidId(data.id)
+        && data.tableNumber is number && data.tableNumber >= 1 && data.tableNumber <= 6
+        && data.fromUserId is string && data.fromUserId == request.auth.uid
+        && data.fromName is string && data.fromName.size() >= 1 && data.fromName.size() <= 40
+        && data.eventKind is string && data.eventKind in ['pet_visit', 'poke', 'clink', 'confetti']
+        && (!('petSpecies' in data) || (data.petSpecies is string && data.petSpecies.size() <= 20))
+        && (!('petName' in data) || (data.petName is string && data.petName.size() <= 30))
+        && (!('petPrimaryColor' in data) || (data.petPrimaryColor is string && data.petPrimaryColor.size() <= 7))
+        && (!('petSecondaryColor' in data) || (data.petSecondaryColor is string && data.petSecondaryColor.size() <= 7))
+        && (!('petAccessory' in data) || (data.petAccessory is string && data.petAccessory.size() <= 20))
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: EcosystemElement & EcosystemPoke
+    function isValidEcosystemElement(data, monthKey, elementId) {
+      return data.keys().hasAll([
+          'id',
+          'monthKey',
+          'authorId',
+          'donorName',
+          'kind',
+          'tier',
+          'wish',
+          'x',
+          'y',
+          'pokeCount',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'monthKey',
+          'authorId',
+          'donorName',
+          'kind',
+          'tier',
+          'wish',
+          'x',
+          'y',
+          'pokeCount',
+          'featured',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.id is string && data.id == elementId && isValidId(data.id)
+        && data.monthKey is string && data.monthKey == monthKey && isValidMonthKey(data.monthKey)
+        && data.authorId is string && isValidId(data.authorId)
+        && data.donorName is string && data.donorName.size() >= 1 && data.donorName.size() <= 36
+        && data.kind is string && data.kind in ['wildflower', 'cloud', 'fireflies', 'bush', 'stone', 'sunbeam', 'tree', 'stream']
+        && data.tier is number && data.tier in [0, 2, 3, 5]
+        && data.wish is string && data.wish.size() <= 60
+        && data.x is number && data.x >= 40 && data.x <= 1560
+        && data.y is number && data.y >= 60 && data.y <= 430
+        && data.pokeCount is number && data.pokeCount >= 0 && data.pokeCount <= 1000000
+        && (!('featured' in data) || data.featured is bool)
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidEcosystemPoke(data, pokeId) {
+      return data.keys().hasAll([
+          'id',
+          'fromUserId',
+          'fromName',
+          'toUserId',
+          'elementKind',
+          'monthKey',
+          'read',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'fromUserId',
+          'fromName',
+          'toUserId',
+          'elementKind',
+          'monthKey',
+          'read',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.id is string && data.id == pokeId && isValidId(data.id)
+        && data.fromUserId is string && data.fromUserId == request.auth.uid
+        && data.fromName is string && data.fromName.size() >= 1 && data.fromName.size() <= 40
+        && data.toUserId is string && isValidId(data.toUserId)
+        && data.elementKind is string && data.elementKind.size() >= 1 && data.elementKind.size() <= 24
+        && data.monthKey is string && isValidMonthKey(data.monthKey)
+        && data.read is bool
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: BillboardTile
+    function isValidBillboardTile(data, tileId) {
+      return data.keys().hasAll([
+          'id',
+          'pageNumber',
+          'authorId',
+          'authorName',
+          'message',
+          'shoutoutUrl',
+          'stickerId',
+          'imageDataUrl',
+          'interactiveTrigger',
+          'tipTier',
+          'pendingApproval',
+          'status',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'pageNumber',
+          'authorId',
+          'authorName',
+          'message',
+          'shoutoutUrl',
+          'stickerId',
+          'imageDataUrl',
+          'interactiveTrigger',
+          'tipTier',
+          'pendingApproval',
+          'status',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.id is string && data.id == tileId && isValidId(data.id)
+        && data.pageNumber is number && data.pageNumber >= 1 && data.pageNumber <= 15
+        && data.authorId is string && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 40
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 140
+        && data.shoutoutUrl is string && data.shoutoutUrl.size() <= 140
+        && (data.shoutoutUrl == '' || data.shoutoutUrl.matches('^https?://.*'))
+        && data.stickerId is string && data.stickerId in ['none', 'sun', 'cat', 'tea', 'flower', 'sparkle']
+        && data.imageDataUrl is string && data.imageDataUrl.size() <= 210000
+        && (data.imageDataUrl == '' || data.imageDataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'))
+        && data.interactiveTrigger is string && data.interactiveTrigger in ['none', 'confetti', 'running_cat', 'sparkle']
+        && data.tipTier is number && data.tipTier in [1, 2, 5, 10]
+        && data.pendingApproval is bool
+        && data.status is string && data.status in ['active', 'hidden']
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: MoodMatchNote
+    function isValidMoodMatchNote(data, noteId) {
+      return data.keys().hasAll([
+          'id',
+          'authorId',
+          'authorName',
+          'emotion',
+          'message',
+          'heartsCount',
+          'status',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'authorId',
+          'authorName',
+          'emotion',
+          'message',
+          'heartsCount',
+          'status',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.id is string && data.id == noteId && isValidId(data.id)
+        && data.authorId is string && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 40
+        && data.emotion is string && data.emotion in ['sad', 'stressed', 'lonely', 'anxious', 'grateful']
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 200
+        && data.heartsCount is number && data.heartsCount >= 0 && data.heartsCount <= 1000000
+        && data.status is string && data.status in ['active', 'hidden']
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: EmberArchiveLetter (Zero PII)
+    function isValidEmberArchiveLetter(data, letterId) {
+      return data.keys().hasAll(['id', 'message', 'candlesCount', 'status', 'createdAtMs', 'createdAt'])
+        && data.keys().hasOnly(['id', 'message', 'candlesCount', 'status', 'createdAtMs', 'createdAt'])
+        && data.id is string && data.id == letterId && isValidId(data.id)
+        && data.message is string && data.message.size() >= 4 && data.message.size() <= 400
+        && data.candlesCount is number && data.candlesCount >= 0 && data.candlesCount <= 1000000
+        && data.status is string && data.status in ['active', 'hidden']
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWeekKey(weekKey) {
+      return weekKey is string && weekKey.size() == 8 && weekKey.matches('^[0-9]{4}-W[0-9]{2}$');
+    }
+
+    // Validation Blueprint: SharedCozyRoom (Zero PII)
+    function isValidSharedCozyRoom(data, ownerUid) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'ownerName',
+          'weather',
+          'items',
+          'petSpecies',
+          'petName',
+          'petPrimaryColor',
+          'petSecondaryColor',
+          'petPattern',
+          'petAccessory',
+          'petsCount',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'ownerName',
+          'weather',
+          'theme',
+          'items',
+          'petSpecies',
+          'petName',
+          'petPrimaryColor',
+          'petSecondaryColor',
+          'petPattern',
+          'petAccessory',
+          'petsCount',
+          'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == ownerUid && isValidId(data.ownerUid)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 40
+        && data.weather is string && data.weather in ['sunny', 'rainy', 'snowy']
+        && (!('theme' in data) || (data.theme is string && data.theme in ['attic_loft', 'greenhouse', 'rainy_tram', 'night_observatory']))
+        && data.items is list && data.items.size() <= 24
+        && (
+          data.items.size() == 0 || (
+            data.items[0] is map
+            && data.items[0].keys().hasAll(['id', 'kind', 'x', 'y'])
+            && data.items[0].keys().hasOnly(['id', 'kind', 'x', 'y'])
+            && data.items[0].id is string && data.items[0].id.size() <= 64
+            && data.items[0].kind is string && data.items[0].kind.size() <= 30
+            && data.items[0].x is number && data.items[0].x >= 0 && data.items[0].x <= 1000
+            && data.items[0].y is number && data.items[0].y >= 0 && data.items[0].y <= 1000
+          )
+        )
+        && data.petSpecies is string && data.petSpecies in ['flamingo', 'cat', 'tiger', 'lion', 'elephant', 'snake', 'fox', 'sprout', 'toucan', 'chameleon', 'redpanda', 'axolotl']
+        && data.petName is string && data.petName.size() >= 1 && data.petName.size() <= 30
+        && data.petPrimaryColor is string && data.petPrimaryColor.size() == 7 && data.petPrimaryColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.petSecondaryColor is string && data.petSecondaryColor.size() == 7 && data.petSecondaryColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.petPattern is string && data.petPattern in ['solid', 'speckles', 'stripes', 'heart', 'ombre']
+        && data.petAccessory is string && data.petAccessory in ['none', 'crown', 'scarf', 'glasses', 'flower_crown', 'wizard_hat']
+        && data.petsCount is number && data.petsCount >= 0 && data.petsCount <= 10000000
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: CafeTableNote (Moderated Public Table Note Feed)
+    function isValidCafeTableNote(data, noteId) {
+      return data.keys().hasAll([
+          'id',
+          'tableNumber',
+          'authorId',
+          'authorName',
+          'message',
+          'reportedCount',
+          'status',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'tableNumber',
+          'authorId',
+          'authorName',
+          'message',
+          'reportedCount',
+          'status',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.id is string && data.id == noteId && isValidId(data.id)
+        && data.tableNumber is number && data.tableNumber >= 1 && data.tableNumber <= 6
+        && data.authorId is string && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 40
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 120
+        && data.reportedCount is number && data.reportedCount >= 0 && data.reportedCount <= 10000
+        && data.status is string && data.status in ['active', 'hidden']
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: RoomGuestbookNote
+    function isValidRoomGuestbookNote(data, ownerUid, noteId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerUid',
+          'authorId',
+          'authorName',
+          'colorTheme',
+          'message',
+          'status',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerUid',
+          'authorId',
+          'authorName',
+          'colorTheme',
+          'message',
+          'status',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.id is string && data.id == noteId && isValidId(data.id)
+        && data.ownerUid is string && data.ownerUid == ownerUid && isValidId(data.ownerUid)
+        && data.authorId is string && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 40
+        && data.colorTheme is string && data.colorTheme in ['cream', 'sage', 'terracotta', 'butter']
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 180
+        && data.status is string && data.status in ['active', 'hidden']
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: CloudHopScore
+    function isValidCloudHopScore(data, entryId) {
+      return data.keys().hasAll([
+          'id',
+          'weekKey',
+          'userId',
+          'playerName',
+          'species',
+          'score',
+          'sunDropsCollected',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'weekKey',
+          'userId',
+          'playerName',
+          'species',
+          'score',
+          'sunDropsCollected',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.id is string && data.id == entryId && isValidId(data.id)
+        && data.weekKey is string && isValidWeekKey(data.weekKey)
+        && data.userId is string && isValidId(data.userId)
+        && data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 36
+        && data.species is string && data.species in ['flamingo', 'cat', 'tiger', 'lion', 'elephant', 'snake', 'fox', 'sprout', 'toucan', 'chameleon', 'redpanda', 'axolotl']
+        && data.score is number && data.score >= 0 && data.score <= 1000000
+        && data.sunDropsCollected is number && data.sunDropsCollected >= 0 && data.sunDropsCollected <= 10000
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: GlobalKindnessMeta
+    function isValidKindnessRoulette(data) {
+      return data.keys().hasAll(['totalActsCompleted', 'lastActLabel', 'updatedAt'])
+        && data.keys().hasOnly(['totalActsCompleted', 'lastActLabel', 'updatedAt'])
+        && data.totalActsCompleted is number && data.totalActsCompleted >= 1284 && data.totalActsCompleted <= 100000000
+        && data.lastActLabel is string && data.lastActLabel.size() >= 1 && data.lastActLabel.size() <= 120
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: HourlyCoopChallenge
+    function isValidHourlyCoop(data) {
+      return data.keys().hasAll([
+          'hourKey',
+          'challengeId',
+          'title',
+          'unitLabel',
+          'targetCount',
+          'currentCount',
+          'goldenHourUntilMs',
+          'contributorsCount',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'hourKey',
+          'challengeId',
+          'title',
+          'unitLabel',
+          'targetCount',
+          'currentCount',
+          'goldenHourUntilMs',
+          'contributorsCount',
+          'updatedAt'
+        ])
+        && data.hourKey is string && data.hourKey.size() == 13 && data.hourKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+        && data.challengeId is string && data.challengeId.size() >= 1 && data.challengeId.size() <= 40
+        && data.title is string && data.title.size() >= 4 && data.title.size() <= 100
+        && data.unitLabel is string && data.unitLabel.size() >= 2 && data.unitLabel.size() <= 40
+        && data.targetCount is number && data.targetCount >= 10 && data.targetCount <= 2000
+        && data.currentCount is number && data.currentCount >= 0 && data.currentCount <= 100000
+        && data.goldenHourUntilMs is number && data.goldenHourUntilMs >= 0
+        && data.contributorsCount is number && data.contributorsCount >= 0 && data.contributorsCount <= 1000000
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: StudyKitStorefront
+    function isValidStudyKitStorefront(data) {
+      return data.keys().hasAll(['digitalPackUrl', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['digitalPackUrl', 'updatedByUid', 'updatedAt'])
+        && data.digitalPackUrl is string
+        && data.digitalPackUrl.size() <= 300
+        && (data.digitalPackUrl == '' || data.digitalPackUrl.matches('^https://.+'))
+        && data.updatedByUid is string && data.updatedByUid == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: DailyOverrideConfig
+    function isValidDailyOverride(data) {
+      return data.keys().hasAll([
+          'dateKey',
+          'lyricId',
+          'riddleId',
+          'pollId',
+          'statMode',
+          'songId',
+          'note',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'dateKey',
+          'lyricId',
+          'riddleId',
+          'pollId',
+          'statMode',
+          'songId',
+          'note',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && (data.dateKey == '' || isValidDateKey(data.dateKey))
+        && (data.lyricId == '' || (isValidId(data.lyricId) && data.lyricId.size() <= 64))
+        && (data.riddleId == '' || (isValidId(data.riddleId) && data.riddleId.size() <= 64))
+        && (data.pollId == '' || (isValidId(data.pollId) && data.pollId.size() <= 64))
+        && data.statMode is string && data.statMode in ['', 'wpm', 'reaction', 'memory']
+        && (data.songId == '' || (isValidId(data.songId) && data.songId.size() <= 64))
+        && data.note is string && data.note.size() <= 160
+        && data.updatedByUid is string && data.updatedByUid == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: ParkPlaydate (Zero PII)
+    function isValidParkPlaydate(data, ownerUid) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'ownerName',
+          'bioBadge',
+          'petName',
+          'species',
+          'primaryColor',
+          'secondaryColor',
+          'pattern',
+          'accessory',
+          'growthStage',
+          'moodQuote',
+          'highFivesCount',
+          'lastSeenMs',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'ownerName',
+          'bioBadge',
+          'petName',
+          'species',
+          'primaryColor',
+          'secondaryColor',
+          'pattern',
+          'accessory',
+          'growthStage',
+          'moodQuote',
+          'highFivesCount',
+          'lastSeenMs',
+          'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == ownerUid && isValidId(data.ownerUid)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 40
+        && data.bioBadge is string && data.bioBadge.size() <= 60
+        && data.petName is string && data.petName.size() >= 1 && data.petName.size() <= 30
+        && data.species is string && data.species in ['flamingo', 'cat', 'tiger', 'lion', 'elephant', 'snake', 'fox', 'sprout', 'toucan', 'chameleon', 'redpanda', 'axolotl']
+        && data.primaryColor is string && data.primaryColor.size() == 7 && data.primaryColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.secondaryColor is string && data.secondaryColor.size() == 7 && data.secondaryColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.pattern is string && data.pattern in ['solid', 'speckles', 'stripes', 'heart', 'ombre']
+        && data.accessory is string && data.accessory in ['none', 'crown', 'scarf', 'glasses', 'flower_crown', 'wizard_hat']
+        && data.growthStage is string && data.growthStage in ['baby', 'juvenile', 'adult']
+        && data.moodQuote is string && data.moodQuote.size() <= 60
+        && data.highFivesCount is number && data.highFivesCount >= 0 && data.highFivesCount <= 10000000
+        && data.lastSeenMs is number && data.lastSeenMs > 0
+        && data.updatedAt is timestamp;
+    }
+
+    // URL/link filter for Table Match user-entered short lines & words (callers verify `is string`)
+    function isNoUrlText(val) {
+      return !(val.lower().matches('.*(https?://|www\\.|[a-z0-9-]+\\.(com|net|org|io|co|me|app|dev|xyz|info|biz|gg|ly|tv)([^a-z0-9]|$)).*'));
+    }
+
+    function isValidTableMatchPet(pet) {
+      return pet is map
+        && pet.keys().hasOnly([
+          'species',
+          'petName',
+          'primaryColor',
+          'secondaryColor',
+          'pattern',
+          'accessory'
+        ])
+        && pet.keys().size() == 6
+        && pet.species is string
+        && pet.species in ['flamingo', 'cat', 'tiger', 'lion', 'elephant', 'snake', 'fox', 'sprout', 'toucan', 'chameleon', 'redpanda', 'axolotl']
+        && pet.petName is string && pet.petName.size() >= 1 && pet.petName.size() <= 30 && isNoUrlText(pet.petName)
+        && pet.primaryColor is string && pet.primaryColor.size() == 7 && pet.primaryColor.matches('^#[0-9a-fA-F]{6}$')
+        && pet.secondaryColor is string && pet.secondaryColor.size() == 7 && pet.secondaryColor.matches('^#[0-9a-fA-F]{6}$')
+        && pet.pattern is string && pet.pattern in ['solid', 'speckles', 'stripes', 'heart', 'ombre']
+        && pet.accessory is string && pet.accessory in ['none', 'crown', 'scarf', 'glasses', 'flower_crown', 'wizard_hat'];
+    }
+
+    // Validation Blueprint: TableMatchRoom
+    function isValidTableMatchRoom(data, roomId) {
+      return data.keys().hasOnly([
+          'id',
+          'status',
+          'hostVisitorId',
+          'hostCountryCode',
+          'hostCountryName',
+          'hostPet',
+          'guestVisitorId',
+          'guestCountryCode',
+          'guestCountryName',
+          'guestPet',
+          'wyrPromptId',
+          'meldPromptId',
+          'r1HostChoice',
+          'r1GuestChoice',
+          'r1HostLine',
+          'r1GuestLine',
+          'r2HostWord',
+          'r2GuestWord',
+          'r2HostLine',
+          'r2GuestLine',
+          'r3Board',
+          'r3Turn',
+          'r3Winner',
+          'r3HostLine',
+          'r3GuestLine',
+          'createdAtMs',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().size() == 29
+        && data.id == roomId
+        && data.status is string && data.status in ['waiting', 'active', 'finished', 'skipped']
+        && isValidId(data.hostVisitorId)
+        && data.hostCountryCode is string && data.hostCountryCode.size() >= 2 && data.hostCountryCode.size() <= 3 && data.hostCountryCode.matches('^[A-Z]{2,3}$')
+        && data.hostCountryName is string && data.hostCountryName.size() >= 2 && data.hostCountryName.size() <= 48 && isNoUrlText(data.hostCountryName)
+        && isValidTableMatchPet(data.hostPet)
+        && data.guestVisitorId is string && (data.guestVisitorId == '' || isValidId(data.guestVisitorId))
+        && data.guestCountryCode is string && (data.guestCountryCode == '' || (data.guestCountryCode.size() >= 2 && data.guestCountryCode.size() <= 3 && data.guestCountryCode.matches('^[A-Z]{2,3}$')))
+        && data.guestCountryName is string && data.guestCountryName.size() <= 48 && isNoUrlText(data.guestCountryName)
+        && data.guestPet is map && (data.guestPet.size() == 0 || isValidTableMatchPet(data.guestPet))
+        && data.wyrPromptId is string && data.wyrPromptId.size() >= 1 && data.wyrPromptId.size() <= 40
+        && data.meldPromptId is string && data.meldPromptId.size() >= 1 && data.meldPromptId.size() <= 40
+        && data.r1HostChoice is string && data.r1HostChoice in ['', 'a', 'b']
+        && data.r1GuestChoice is string && data.r1GuestChoice in ['', 'a', 'b']
+        && data.r1HostLine is string && data.r1HostLine.size() <= 100 && isNoUrlText(data.r1HostLine)
+        && data.r1GuestLine is string && data.r1GuestLine.size() <= 100 && isNoUrlText(data.r1GuestLine)
+        && data.r2HostWord is string && data.r2HostWord.size() <= 24 && isNoUrlText(data.r2HostWord)
+        && data.r2GuestWord is string && data.r2GuestWord.size() <= 24 && isNoUrlText(data.r2GuestWord)
+        && data.r2HostLine is string && data.r2HostLine.size() <= 100 && isNoUrlText(data.r2HostLine)
+        && data.r2GuestLine is string && data.r2GuestLine.size() <= 100 && isNoUrlText(data.r2GuestLine)
+        && data.r3Board is list && data.r3Board.size() == 9
+        && data.r3Board[0] in ['', 'X', 'O']
+        && data.r3Board[1] in ['', 'X', 'O']
+        && data.r3Board[2] in ['', 'X', 'O']
+        && data.r3Board[3] in ['', 'X', 'O']
+        && data.r3Board[4] in ['', 'X', 'O']
+        && data.r3Board[5] in ['', 'X', 'O']
+        && data.r3Board[6] in ['', 'X', 'O']
+        && data.r3Board[7] in ['', 'X', 'O']
+        && data.r3Board[8] in ['', 'X', 'O']
+        && data.r3Turn is string && data.r3Turn in ['X', 'O']
+        && data.r3Winner is string && data.r3Winner in ['', 'X', 'O', 'draw']
+        && data.r3HostLine is string && data.r3HostLine.size() <= 100 && isNoUrlText(data.r3HostLine)
+        && data.r3GuestLine is string && data.r3GuestLine.size() <= 100 && isNoUrlText(data.r3GuestLine)
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.updatedAtMs is number && data.updatedAtMs > 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: TableMatchPrompt
+    function isValidTableMatchPrompt(data, promptId) {
+      return data.keys().hasAll([
+          'id',
+          'visitorId',
+          'countryCode',
+          'countryName',
+          'petSpecies',
+          'petName',
+          'petPrimaryColor',
+          'petSecondaryColor',
+          'petAccessory',
+          'wyrPromptId',
+          'wyrChoice',
+          'wyrLine',
+          'meldPromptId',
+          'meldWord',
+          'meldLine',
+          'tttOpeningCell',
+          'tttLine',
+          'dateKey',
+          'reportedCount',
+          'status',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'visitorId',
+          'countryCode',
+          'countryName',
+          'petSpecies',
+          'petName',
+          'petPrimaryColor',
+          'petSecondaryColor',
+          'petAccessory',
+          'wyrPromptId',
+          'wyrChoice',
+          'wyrLine',
+          'meldPromptId',
+          'meldWord',
+          'meldLine',
+          'tttOpeningCell',
+          'tttLine',
+          'dateKey',
+          'reportedCount',
+          'status',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.id is string && data.id == promptId && isValidId(data.id)
+        && data.visitorId is string && isValidId(data.visitorId)
+        && data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 3 && data.countryCode.matches('^[A-Z]{2,3}$')
+        && data.countryName is string && data.countryName.size() >= 2 && data.countryName.size() <= 48 && isNoUrlText(data.countryName)
+        && data.petSpecies is string
+        && data.petSpecies in ['flamingo', 'cat', 'tiger', 'lion', 'elephant', 'snake', 'fox', 'sprout', 'toucan', 'chameleon', 'redpanda', 'axolotl']
+        && data.petName is string && data.petName.size() >= 1 && data.petName.size() <= 30 && isNoUrlText(data.petName)
+        && data.petPrimaryColor is string && data.petPrimaryColor.size() == 7 && data.petPrimaryColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.petSecondaryColor is string && data.petSecondaryColor.size() == 7 && data.petSecondaryColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.petAccessory is string && data.petAccessory in ['none', 'crown', 'scarf', 'glasses', 'flower_crown', 'wizard_hat']
+        && data.wyrPromptId is string && data.wyrPromptId.size() >= 1 && data.wyrPromptId.size() <= 40
+        && data.wyrChoice is string && data.wyrChoice in ['a', 'b']
+        && data.wyrLine is string && data.wyrLine.size() <= 100 && isNoUrlText(data.wyrLine)
+        && data.meldPromptId is string && data.meldPromptId.size() >= 1 && data.meldPromptId.size() <= 40
+        && data.meldWord is string && data.meldWord.size() >= 1 && data.meldWord.size() <= 24 && isNoUrlText(data.meldWord)
+        && data.meldLine is string && data.meldLine.size() <= 100 && isNoUrlText(data.meldLine)
+        && data.tttOpeningCell is number && data.tttOpeningCell >= 0 && data.tttOpeningCell <= 8
+        && data.tttLine is string && data.tttLine.size() <= 100 && isNoUrlText(data.tttLine)
+        && isValidDateKey(data.dateKey)
+        && data.reportedCount is number && data.reportedCount >= 0 && data.reportedCount <= 10000
+        && data.status is string && data.status in ['active', 'hidden']
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: KeyRoom
+    function isValidKeyRoom(data, roomId) {
+      return data.keys().hasOnly([
+          'id',
+          'status',
+          'score',
+          'threshold',
+          'creatorVisitorId',
+          'creatorLabel',
+          'creatorCountryCode',
+          'creatorCountryName',
+          'creatorPet',
+          'challengerVisitorId',
+          'challengerLabel',
+          'challengerCountryCode',
+          'challengerCountryName',
+          'challengerPet',
+          'appealLine',
+          'meldPrompt',
+          'clashPrompt',
+          'clashCreatorChoice',
+          'clashChallengerChoice',
+          'turn1CreatorWord',
+          'turn1ChallengerWord',
+          'turn2CreatorLine',
+          'turn2ChallengerLine',
+          'turn3CreatorStamp',
+          'turn3CreatorLine',
+          'turn3ChallengerStamp',
+          'turn3ChallengerLine',
+          'reportedCount',
+          'reported',
+          'expiresAtMs',
+          'createdAtMs',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().size() == 34
+        && data.id == roomId && data.id.size() <= 120
+        && data.status is string && data.status in ['active', 'appeal_pending', 'finished', 'hidden']
+        && data.score is number && data.score >= 0 && data.score <= 5
+        && data.threshold is number && data.threshold in [3, 4]
+        && data.creatorVisitorId is string && data.creatorVisitorId.size() <= 120 && (data.creatorVisitorId == '' || isValidId(data.creatorVisitorId))
+        && data.creatorLabel is string && data.creatorLabel.size() <= 20 && isNoUrlText(data.creatorLabel)
+        && data.creatorCountryCode is string && data.creatorCountryCode.size() >= 2 && data.creatorCountryCode.size() <= 3 && data.creatorCountryCode.matches('^[A-Z]{2,3}$')
+        && data.creatorCountryName is string && data.creatorCountryName.size() >= 2 && data.creatorCountryName.size() <= 48 && isNoUrlText(data.creatorCountryName)
+        && isValidTableMatchPet(data.creatorPet)
+        && data.challengerVisitorId.size() <= 120 && isValidId(data.challengerVisitorId)
+        && data.challengerLabel is string && data.challengerLabel.size() <= 20 && isNoUrlText(data.challengerLabel)
+        && data.challengerCountryCode is string && data.challengerCountryCode.size() >= 2 && data.challengerCountryCode.size() <= 3 && data.challengerCountryCode.matches('^[A-Z]{2,3}$')
+        && data.challengerCountryName is string && data.challengerCountryName.size() >= 2 && data.challengerCountryName.size() <= 48 && isNoUrlText(data.challengerCountryName)
+        && isValidTableMatchPet(data.challengerPet)
+        && data.appealLine is string && data.appealLine.size() <= 100 && isNoUrlText(data.appealLine)
+        && data.meldPrompt is string && data.meldPrompt.size() >= 1 && data.meldPrompt.size() <= 120 && isNoUrlText(data.meldPrompt)
+        && data.clashPrompt is string && data.clashPrompt.size() >= 1 && data.clashPrompt.size() <= 120 && isNoUrlText(data.clashPrompt)
+        && data.clashCreatorChoice is string && data.clashCreatorChoice.size() >= 1 && data.clashCreatorChoice.size() <= 60 && isNoUrlText(data.clashCreatorChoice)
+        && data.clashChallengerChoice is string && data.clashChallengerChoice.size() >= 1 && data.clashChallengerChoice.size() <= 60 && isNoUrlText(data.clashChallengerChoice)
+        && data.turn1CreatorWord is string && data.turn1CreatorWord.size() <= 24 && isNoUrlText(data.turn1CreatorWord) && !data.turn1CreatorWord.matches('.*\\s.*')
+        && data.turn1ChallengerWord is string && data.turn1ChallengerWord.size() <= 24 && isNoUrlText(data.turn1ChallengerWord) && !data.turn1ChallengerWord.matches('.*\\s.*')
+        && data.turn2CreatorLine is string && data.turn2CreatorLine.size() <= 120 && isNoUrlText(data.turn2CreatorLine)
+        && data.turn2ChallengerLine is string && data.turn2ChallengerLine.size() <= 120 && isNoUrlText(data.turn2ChallengerLine)
+        && data.turn3CreatorStamp is string && data.turn3CreatorStamp.size() <= 30 && isNoUrlText(data.turn3CreatorStamp)
+        && data.turn3CreatorLine is string && data.turn3CreatorLine.size() <= 120 && isNoUrlText(data.turn3CreatorLine)
+        && data.turn3ChallengerStamp is string && data.turn3ChallengerStamp.size() <= 30 && isNoUrlText(data.turn3ChallengerStamp)
+        && data.turn3ChallengerLine is string && data.turn3ChallengerLine.size() <= 120 && isNoUrlText(data.turn3ChallengerLine)
+        && data.reportedCount is number && data.reportedCount >= 0 && data.reportedCount <= 1000
+        && data.reported is bool
+        && data.expiresAtMs is number && data.expiresAtMs > data.createdAtMs
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.updatedAtMs is number && data.updatedAtMs > 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTttBoard(board) {
+      return board is list
+        && board.size() == 9
+        && board[0] is string && board[0] in ['', 'X', 'O']
+        && board[1] is string && board[1] in ['', 'X', 'O']
+        && board[2] is string && board[2] in ['', 'X', 'O']
+        && board[3] is string && board[3] in ['', 'X', 'O']
+        && board[4] is string && board[4] in ['', 'X', 'O']
+        && board[5] is string && board[5] in ['', 'X', 'O']
+        && board[6] is string && board[6] in ['', 'X', 'O']
+        && board[7] is string && board[7] in ['', 'X', 'O']
+        && board[8] is string && board[8] in ['', 'X', 'O'];
+    }
+
+    // Validation Blueprint: DirectRoom (< 4KB doc; max cap <= 140KB)
+    function isValidDirectRoom(data, roomId) {
+      return data.keys().hasAll([
+          'id',
+          'status',
+          'creatorVisitorId',
+          'creatorLabel',
+          'creatorCountryCode',
+          'creatorCountryName',
+          'creatorPet',
+          'clearedAtMs',
+          'expiresAtMs',
+          'createdAtMs',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'status',
+          'creatorVisitorId',
+          'creatorLabel',
+          'creatorCountryCode',
+          'creatorCountryName',
+          'creatorPet',
+          'clearedAtMs',
+          'expiresAtMs',
+          'createdAtMs',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt',
+          'radioStationId',
+          'radioPlaying',
+          'radioUpdatedBy',
+          'radioUpdatedAtMs',
+          'waveId',
+          'waveSenderVisitorId',
+          'waveSenderLabel',
+          'wavePet',
+          'waveSentAtMs',
+          'typingVisitorId',
+          'typingLabel',
+          'typingUntilMs',
+          'hostLastSeenMs',
+          'guestVisitorId',
+          'guestLabel',
+          'guestLastSeenMs',
+          'tttBoard',
+          'tttTurn',
+          'tttWinner',
+          'tttHostScore',
+          'tttGuestScore',
+          'tttRound',
+          'tttUpdatedAtMs',
+          'hotTakePromptId',
+          'hotTakeHostChoice',
+          'hotTakeGuestChoice',
+          'hotTakeUpdatedAtMs',
+          'roomMode',
+          'maxParticipants',
+          'sketchClearedAtMs',
+          'sketchGuessMode',
+          'sketchGuessStatus',
+          'sketchGuessDrawerId',
+          'sketchGuessDrawerLabel',
+          'sketchGuessNextDrawerId',
+          'sketchGuessPromptId',
+          'sketchGuessEndsAtMs',
+          'sketchGuessRound',
+          'sketchGuessWinnerId',
+          'sketchGuessWinnerLabel',
+          'sketchGuessWinnerWord',
+          'sketchGuessScores',
+          'groupTimerMode',
+          'groupTimerSessionId',
+          'groupTimerDurationSec',
+          'groupTimerStartedAtMs',
+          'groupTimerEndsAtMs',
+          'groupTimerUpdatedBy'
+        ])
+        && data.id is string && data.id == roomId && data.id.size() <= 120
+        && data.status is string && data.status in ['active', 'cleared']
+        && data.creatorVisitorId is string && data.creatorVisitorId.size() <= 120 && isValidId(data.creatorVisitorId)
+        && data.creatorLabel is string && data.creatorLabel.size() >= 1 && data.creatorLabel.size() <= 24 && isNoUrlText(data.creatorLabel)
+        && data.creatorCountryCode is string && data.creatorCountryCode.size() >= 2 && data.creatorCountryCode.size() <= 3 && data.creatorCountryCode.matches('^[A-Z]{2,3}$')
+        && data.creatorCountryName is string && data.creatorCountryName.size() >= 2 && data.creatorCountryName.size() <= 48 && isNoUrlText(data.creatorCountryName)
+        && isValidTableMatchPet(data.creatorPet)
+        && data.clearedAtMs is number && data.clearedAtMs >= 0
+        && data.expiresAtMs is number && data.expiresAtMs > data.createdAtMs
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.updatedAtMs is number && data.updatedAtMs > 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('radioStationId' in data) || (data.radioStationId is string && data.radioStationId in ['', 'japan_city_pop', 'solo_piano', 'rainy_lofi', 'late_night_jazz', 'west_coast_90s']))
+        && (!('radioPlaying' in data) || data.radioPlaying is bool)
+        && (!('radioUpdatedBy' in data) || (data.radioUpdatedBy is string && data.radioUpdatedBy.size() <= 24 && isNoUrlText(data.radioUpdatedBy)))
+        && (!('radioUpdatedAtMs' in data) || (data.radioUpdatedAtMs is number && data.radioUpdatedAtMs >= 0))
+        && (!('waveId' in data) || (data.waveId is string && data.waveId.size() <= 64 && data.waveId.matches('^[a-zA-Z0-9_-]*$')))
+        && (!('waveSenderVisitorId' in data) || (data.waveSenderVisitorId is string && data.waveSenderVisitorId.size() <= 120 && (data.waveSenderVisitorId == '' || isValidId(data.waveSenderVisitorId))))
+        && (!('waveSenderLabel' in data) || (data.waveSenderLabel is string && data.waveSenderLabel.size() <= 24 && isNoUrlText(data.waveSenderLabel)))
+        && (!('wavePet' in data) || (data.wavePet is map && (data.wavePet.size() == 0 || isValidTableMatchPet(data.wavePet))))
+        && (!('waveSentAtMs' in data) || (data.waveSentAtMs is number && data.waveSentAtMs >= 0))
+        && (!('typingVisitorId' in data) || (data.typingVisitorId is string && data.typingVisitorId.size() <= 120 && (data.typingVisitorId == '' || isValidId(data.typingVisitorId))))
+        && (!('typingLabel' in data) || (data.typingLabel is string && data.typingLabel.size() <= 24 && isNoUrlText(data.typingLabel)))
+        && (!('typingUntilMs' in data) || (data.typingUntilMs is number && data.typingUntilMs >= 0))
+        && (!('hostLastSeenMs' in data) || (data.hostLastSeenMs is number && data.hostLastSeenMs >= 0))
+        && (!('guestVisitorId' in data) || (data.guestVisitorId is string && data.guestVisitorId.size() <= 120 && (data.guestVisitorId == '' || isValidId(data.guestVisitorId))))
+        && (!('guestLabel' in data) || (data.guestLabel is string && data.guestLabel.size() <= 24 && isNoUrlText(data.guestLabel)))
+        && (!('guestLastSeenMs' in data) || (data.guestLastSeenMs is number && data.guestLastSeenMs >= 0))
+        && (!('tttBoard' in data) || isValidTttBoard(data.tttBoard))
+        && (!('tttTurn' in data) || (data.tttTurn is string && data.tttTurn in ['X', 'O']))
+        && (!('tttWinner' in data) || (data.tttWinner is string && data.tttWinner in ['', 'X', 'O', 'draw']))
+        && (!('tttHostScore' in data) || (data.tttHostScore is number && data.tttHostScore >= 0 && data.tttHostScore <= 10))
+        && (!('tttGuestScore' in data) || (data.tttGuestScore is number && data.tttGuestScore >= 0 && data.tttGuestScore <= 10))
+        && (!('tttRound' in data) || (data.tttRound is number && data.tttRound >= 1 && data.tttRound <= 20))
+        && (!('tttUpdatedAtMs' in data) || (data.tttUpdatedAtMs is number && data.tttUpdatedAtMs >= 0))
+        && (!('hotTakePromptId' in data) || (data.hotTakePromptId is string && data.hotTakePromptId.size() <= 48 && data.hotTakePromptId.matches('^[a-zA-Z0-9_-]*$')))
+        && (!('hotTakeHostChoice' in data) || (data.hotTakeHostChoice is string && data.hotTakeHostChoice in ['', 'a', 'b']))
+        && (!('hotTakeGuestChoice' in data) || (data.hotTakeGuestChoice is string && data.hotTakeGuestChoice in ['', 'a', 'b']))
+        && (!('hotTakeUpdatedAtMs' in data) || (data.hotTakeUpdatedAtMs is number && data.hotTakeUpdatedAtMs >= 0))
+        && (!('roomMode' in data) || (data.roomMode is string && data.roomMode in ['direct', 'group']))
+        && (!('maxParticipants' in data) || (data.maxParticipants is number && data.maxParticipants >= 2 && data.maxParticipants <= 8))
+        && (!('sketchClearedAtMs' in data) || (data.sketchClearedAtMs is number && data.sketchClearedAtMs >= 0))
+        && (!('sketchGuessMode' in data) || (data.sketchGuessMode is string && data.sketchGuessMode in ['free', 'guess']))
+        && (!('sketchGuessStatus' in data) || (data.sketchGuessStatus is string && data.sketchGuessStatus in ['idle', 'drawing', 'won', 'timeout']))
+        && (!('sketchGuessDrawerId' in data) || (data.sketchGuessDrawerId is string && data.sketchGuessDrawerId.size() <= 120 && (data.sketchGuessDrawerId == '' || isValidId(data.sketchGuessDrawerId))))
+        && (!('sketchGuessDrawerLabel' in data) || (data.sketchGuessDrawerLabel is string && data.sketchGuessDrawerLabel.size() <= 24 && isNoUrlText(data.sketchGuessDrawerLabel)))
+        && (!('sketchGuessNextDrawerId' in data) || (data.sketchGuessNextDrawerId is string && data.sketchGuessNextDrawerId.size() <= 120 && (data.sketchGuessNextDrawerId == '' || isValidId(data.sketchGuessNextDrawerId))))
+        && (!('sketchGuessPromptId' in data) || (data.sketchGuessPromptId is string && data.sketchGuessPromptId.size() <= 48 && data.sketchGuessPromptId.matches('^[a-zA-Z0-9_-]*$')))
+        && (!('sketchGuessEndsAtMs' in data) || (data.sketchGuessEndsAtMs is number && data.sketchGuessEndsAtMs >= 0))
+        && (!('sketchGuessRound' in data) || (data.sketchGuessRound is number && data.sketchGuessRound >= 0 && data.sketchGuessRound <= 500))
+        && (!('sketchGuessWinnerId' in data) || (data.sketchGuessWinnerId is string && data.sketchGuessWinnerId.size() <= 120 && (data.sketchGuessWinnerId == '' || isValidId(data.sketchGuessWinnerId))))
+        && (!('sketchGuessWinnerLabel' in data) || (data.sketchGuessWinnerLabel is string && data.sketchGuessWinnerLabel.size() <= 24 && isNoUrlText(data.sketchGuessWinnerLabel)))
+        && (!('sketchGuessWinnerWord' in data) || (data.sketchGuessWinnerWord is string && data.sketchGuessWinnerWord.size() <= 64 && isNoUrlText(data.sketchGuessWinnerWord)))
+        && (!('sketchGuessScores' in data) || (data.sketchGuessScores is map && data.sketchGuessScores.size() <= 16))
+        && (!('groupTimerMode' in data) || (data.groupTimerMode is string && data.groupTimerMode in ['off', 'focus', 'break']))
+        && (!('groupTimerSessionId' in data) || (data.groupTimerSessionId is string && data.groupTimerSessionId.size() <= 64 && data.groupTimerSessionId.matches('^[a-zA-Z0-9_-]*$')))
+        && (!('groupTimerDurationSec' in data) || (data.groupTimerDurationSec is number && data.groupTimerDurationSec >= 0 && data.groupTimerDurationSec <= 3600))
+        && (!('groupTimerStartedAtMs' in data) || (data.groupTimerStartedAtMs is number && data.groupTimerStartedAtMs >= 0))
+        && (!('groupTimerEndsAtMs' in data) || (data.groupTimerEndsAtMs is number && data.groupTimerEndsAtMs >= 0))
+        && (!('groupTimerUpdatedBy' in data) || (data.groupTimerUpdatedBy is string && data.groupTimerUpdatedBy.size() <= 24 && isNoUrlText(data.groupTimerUpdatedBy)));
+    }
+
+    function isValidDirectRoomParticipant(data, roomId, participantId) {
+      return data.keys().hasAll([
+          'id',
+          'roomId',
+          'label',
+          'countryCode',
+          'countryName',
+          'pet',
+          'colorIndex',
+          'joinedAtMs',
+          'lastSeenMs',
+          'active',
+          'expiresAtMs',
+          'updatedAtMs',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'roomId',
+          'label',
+          'countryCode',
+          'countryName',
+          'pet',
+          'colorIndex',
+          'joinedAtMs',
+          'lastSeenMs',
+          'active',
+          'expiresAtMs',
+          'updatedAtMs',
+          'updatedAt'
+        ])
+        && data.id is string && data.id == participantId && isValidId(data.id)
+        && data.roomId is string && data.roomId == roomId
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 24 && isNoUrlText(data.label)
+        && data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 3 && data.countryCode.matches('^[A-Z]{2,3}$')
+        && data.countryName is string && data.countryName.size() >= 2 && data.countryName.size() <= 48 && isNoUrlText(data.countryName)
+        && isValidTableMatchPet(data.pet)
+        && data.colorIndex is number && data.colorIndex >= 0 && data.colorIndex <= 7
+        && data.joinedAtMs is number && data.joinedAtMs > 0
+        && data.lastSeenMs is number && data.lastSeenMs >= 0
+        && data.active is bool
+        && data.expiresAtMs is number && data.expiresAtMs > 0
+        && data.updatedAtMs is number && data.updatedAtMs > 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDirectRoomStroke(data, roomId, strokeId) {
+      return data.keys().hasAll([
+          'id',
+          'roomId',
+          'authorVisitorId',
+          'authorLabel',
+          'color',
+          'width',
+          'points',
+          'expiresAtMs',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'roomId',
+          'authorVisitorId',
+          'authorLabel',
+          'color',
+          'width',
+          'points',
+          'expiresAtMs',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.id is string && data.id == strokeId && isValidId(data.id)
+        && data.roomId is string && data.roomId == roomId
+        && data.authorVisitorId is string && isValidId(data.authorVisitorId)
+        && data.authorLabel is string && data.authorLabel.size() >= 1 && data.authorLabel.size() <= 24 && isNoUrlText(data.authorLabel)
+        && data.color is string && data.color.size() == 7 && data.color.matches('^#[0-9a-fA-F]{6}$')
+        && data.width is number && data.width >= 1 && data.width <= 24
+        && data.points is list && data.points.size() >= 2 && data.points.size() <= 160
+        && data.points[0] is number && data.points[0] >= 0 && data.points[0] <= 1000
+        && data.points[1] is number && data.points[1] >= 0 && data.points[1] <= 1000
+        && data.expiresAtMs is number && data.expiresAtMs > data.createdAtMs
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDirectMessageReactions(reactions) {
+      return reactions is map
+        && reactions.keys().hasAll(['cheers', 'love', 'cozy', 'haha'])
+        && reactions.keys().hasOnly(['cheers', 'love', 'cozy', 'haha'])
+        && reactions.cheers is number && reactions.cheers >= 0 && reactions.cheers <= 10000
+        && reactions.love is number && reactions.love >= 0 && reactions.love <= 10000
+        && reactions.cozy is number && reactions.cozy >= 0 && reactions.cozy <= 10000
+        && reactions.haha is number && reactions.haha >= 0 && reactions.haha <= 10000;
+    }
+
+    // Validation Blueprint: DirectRoomMessage (photoDataUrl <= 100KB, total doc strictly <= 140KB)
+    function isValidDirectRoomMessage(data, roomId, messageId) {
+      return data.keys().hasAll([
+          'id',
+          'roomId',
+          'senderVisitorId',
+          'senderLabel',
+          'senderCountryCode',
+          'senderCountryName',
+          'senderPet',
+          'text',
+          'linkUrl',
+          'linkDomain',
+          'linkTitle',
+          'photoDataUrl',
+          'expiresAtMs',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'roomId',
+          'senderVisitorId',
+          'senderLabel',
+          'senderCountryCode',
+          'senderCountryName',
+          'senderPet',
+          'text',
+          'linkUrl',
+          'linkDomain',
+          'linkTitle',
+          'photoDataUrl',
+          'reactions',
+          'expiresAtMs',
+          'createdAtMs',
+          'createdAt'
+        ])
+        && data.id is string && data.id == messageId && data.id.size() <= 120
+        && data.roomId is string && data.roomId == roomId && data.roomId.size() <= 120
+        && data.senderVisitorId is string && data.senderVisitorId.size() <= 120 && isValidId(data.senderVisitorId)
+        && data.senderLabel is string && data.senderLabel.size() >= 1 && data.senderLabel.size() <= 24 && isNoUrlText(data.senderLabel)
+        && data.senderCountryCode is string && data.senderCountryCode.size() >= 2 && data.senderCountryCode.size() <= 3 && data.senderCountryCode.matches('^[A-Z]{2,3}$')
+        && data.senderCountryName is string && data.senderCountryName.size() >= 2 && data.senderCountryName.size() <= 48 && isNoUrlText(data.senderCountryName)
+        && isValidTableMatchPet(data.senderPet)
+        && data.text is string && data.text.size() <= 400 && isNoUrlText(data.text)
+        && data.linkUrl is string && data.linkUrl.size() <= 260 && (data.linkUrl == '' || data.linkUrl.matches('^https://[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}.*$'))
+        && data.linkDomain is string && data.linkDomain.size() <= 100 && (data.linkUrl == '' ? data.linkDomain == '' : data.linkDomain.size() >= 3)
+        && data.linkTitle is string && data.linkTitle.size() <= 120 && (data.linkUrl == '' ? data.linkTitle == '' : data.linkTitle.size() >= 1)
+        && data.photoDataUrl is string && data.photoDataUrl.size() <= 102400 && (data.photoDataUrl == '' || data.photoDataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'))
+        && (!('reactions' in data) || isValidDirectMessageReactions(data.reactions))
+        && (data.text.size() > 0 || data.linkUrl.size() > 0 || data.photoDataUrl.size() > 0)
+        && data.expiresAtMs is number && data.expiresAtMs > data.createdAtMs && data.expiresAtMs <= data.createdAtMs + 90000000
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.createdAt is timestamp;
+    }
+
+    // Collection: /adminConfig/{docId}
+    match /adminConfig/{docId} {
+      allow get: if docId == 'security' && isAdmin();
+      allow list: if false;
+      allow create: if docId == 'security'
+        && isAdmin()
+        && isValidAdminSecurity(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if docId == 'security'
+        && isAdmin()
+        && isValidAdminSecurity(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Collection: /users/{userId}
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'email', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'streakCount',
+            'longestStreak',
+            'totalCheckIns',
+            'totalActivitiesCompleted',
+            'lastCheckInDate',
+            'recentCheckInDates',
+            'todayActivities',
+            'todayActivitiesDate',
+            'dailyGratitudeNote',
+            'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // Subcollection: /users/{userId}/bookmarks/{bookmarkId}
+      match /bookmarks/{bookmarkId} {
+        allow get: if isValidId(userId) && isValidId(bookmarkId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isAdmin() || (isOwner(userId) && existing().userId == request.auth.uid));
+        allow create: if isValidId(userId)
+          && isValidId(bookmarkId)
+          && isOwner(userId)
+          && isValidBookmark(incoming(), userId, bookmarkId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(bookmarkId)
+          && isOwner(userId)
+          && isValidBookmark(incoming(), userId, bookmarkId)
+          && incoming().userId == existing().userId
+          && incoming().itemId == existing().itemId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['liked', 'bookmarked', 'title', 'kind', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(bookmarkId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subcollection: /users/{userId}/progress/{progressId}
+      match /progress/{progressId} {
+        allow get: if isValidId(userId) && progressId == 'playground' && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && isAdmin();
+        allow create: if isValidId(userId)
+          && progressId == 'playground'
+          && isOwner(userId)
+          && isValidPlaygroundProgress(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && progressId == 'playground'
+          && isOwner(userId)
+          && isValidPlaygroundProgress(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'arcadeBestScore',
+            'asteroidsCleared',
+            'languageXp',
+            'masteredPhraseIds',
+            'completedSongIds',
+            'kindnessAllocated',
+            'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && progressId == 'playground' && isAdmin();
+      }
+
+      // Subcollection: /users/{userId}/companion/{companionId}
+      match /companion/{companionId} {
+        allow get: if isValidId(userId) && companionId == 'state' && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && isAdmin();
+        allow create: if isValidId(userId)
+          && companionId == 'state'
+          && isOwner(userId)
+          && isValidCompanionState(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && companionId == 'state'
+          && isOwner(userId)
+          && isValidCompanionState(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'species',
+            'name',
+            'sunDrops',
+            'affectionXp',
+            'level',
+            'equippedAccessory',
+            'lastCareDate',
+            'seedsXp',
+            'questDateKey',
+            'completedQuests',
+            'unlockedBadges',
+            'ritualDateKey',
+            'lyricMysterySolved',
+            'riddleSolved',
+            'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && companionId == 'state' && isAdmin();
+      }
+
+      // Subcollection: /users/{userId}/timeCapsules/{capsuleId}
+      match /timeCapsules/{capsuleId} {
+        allow get: if isValidId(userId) && isValidId(capsuleId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isAdmin() || (isOwner(userId) && existing().userId == request.auth.uid));
+        allow create: if isValidId(userId)
+          && isValidId(capsuleId)
+          && isOwner(userId)
+          && isValidTimeCapsule(incoming(), userId, capsuleId)
+          && incoming().opened == false
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(capsuleId)
+          && isOwner(userId)
+          && isValidTimeCapsule(incoming(), userId, capsuleId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().letter == existing().letter
+          && incoming().unlockPeriod == existing().unlockPeriod
+          && incoming().unlockAtMs == existing().unlockAtMs
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['opened', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(capsuleId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subcollection: /users/{userId}/rooms/{roomId}
+      match /rooms/{roomId} {
+        allow get: if isValidId(userId) && roomId == 'cozyCorner' && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && isAdmin();
+        allow create: if isValidId(userId)
+          && roomId == 'cozyCorner'
+          && isOwner(userId)
+          && isValidCozyCornerRoom(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && roomId == 'cozyCorner'
+          && isOwner(userId)
+          && isValidCozyCornerRoom(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['weather', 'theme', 'items', 'updatedAt']);
+        allow delete: if isValidId(userId) && roomId == 'cozyCorner' && (isOwner(userId) || isAdmin());
+      }
+
+      // Subcollection: /users/{userId}/sanctuary/{studioId}
+      match /sanctuary/{studioId} {
+        allow get: if isValidId(userId) && studioId == 'studio' && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && isAdmin();
+        allow create: if isValidId(userId)
+          && studioId == 'studio'
+          && isOwner(userId)
+          && isValidSanctuaryStudio(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && studioId == 'studio'
+          && isOwner(userId)
+          && isValidSanctuaryStudio(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'species',
+            'petName',
+            'primaryColor',
+            'secondaryColor',
+            'pattern',
+            'accessory',
+            'unlockedCosmicColors',
+            'bondingDays',
+            'lastBondDate',
+            'careHistoryDates',
+            'completedRitualsToday',
+            'ritualDateKey',
+            'flamingoWins',
+            'flamingoBestScore',
+            'starShards',
+            'beakGradient',
+            'unlockedSpecies',
+            'unlockedPalettes',
+            'unlockedPatterns',
+            'unlockedAccessories',
+            'unlockedBeakGradients',
+            'supporterPerkUnlocked',
+            'supporterAuraEnabled',
+            'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && studioId == 'studio' && (isOwner(userId) || isAdmin());
+      }
+
+      // Subcollection: /users/{userId}/savedSongs/{songId}
+      match /savedSongs/{songId} {
+        allow get: if isValidId(userId) && isValidId(songId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isAdmin() || (isOwner(userId) && existing().userId == request.auth.uid));
+        allow create: if isValidId(userId)
+          && isValidId(songId)
+          && isOwner(userId)
+          && isValidSavedSongProgress(incoming(), userId, songId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(songId)
+          && isOwner(userId)
+          && isValidSavedSongProgress(incoming(), userId, songId)
+          && incoming().userId == existing().userId
+          && incoming().songId == existing().songId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'artist',
+            'language',
+            'youtubeId',
+            'isCustom',
+            'customLines',
+            'masteredLineIds',
+            'isCompleted',
+            'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(songId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subcollection: /users/{userId}/jukebox/{trackId}
+      match /jukebox/{trackId} {
+        allow get: if isValidId(userId) && isValidId(trackId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isAdmin() || (isOwner(userId) && existing().userId == request.auth.uid));
+        allow create: if isValidId(userId)
+          && isValidId(trackId)
+          && isOwner(userId)
+          && isValidSavedJukeboxTrack(incoming(), userId, trackId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(trackId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subcollection: /users/{userId}/study/{docId}
+      match /study/{docId} {
+        allow get: if isValidId(userId) && docId in ['goals', 'fuel'] && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && isAdmin();
+        allow create: if isValidId(userId)
+          && isOwner(userId)
+          && incoming().updatedAt == request.time
+          && (
+            (docId == 'goals' && isValidStudyGoals(incoming(), userId))
+            || (docId == 'fuel' && isValidStudyFuelTarget(incoming(), userId))
+          );
+        allow update: if isValidId(userId)
+          && isOwner(userId)
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && (
+            (
+              docId == 'goals'
+              && isValidStudyGoals(incoming(), userId)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['mainGoal', 'checkIns', 'updatedAt'])
+            )
+            || (
+              docId == 'fuel'
+              && isValidStudyFuelTarget(incoming(), userId)
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'adultConfirmed',
+                'age',
+                'sex',
+                'unitSystem',
+                'heightCm',
+                'weightKg',
+                'activityLevel',
+                'goalPace',
+                'tdeeKcal',
+                'targetKcal',
+                'proteinGrams',
+                'carbsGrams',
+                'fatsGrams',
+                'waterMl',
+                'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(userId) && docId in ['goals', 'fuel'] && (isOwner(userId) || isAdmin());
+      }
+
+      // Subcollection: /users/{userId}/studyItems/{itemId}
+      match /studyItems/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isAdmin() || (isOwner(userId) && existing().userId == request.auth.uid));
+        allow create: if isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && isValidStudyItem(incoming(), userId, itemId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && isValidStudyItem(incoming(), userId, itemId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().kind == existing().kind
+          && incoming().createdAtMs == existing().createdAtMs
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'backText', 'done', 'imageDataUrl', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(itemId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // Collection: /dailyPolls/{dateKey}
+    match /dailyPolls/{dateKey} {
+      allow get: if isValidDateKey(dateKey) && isVerifiedUser();
+      allow list: if false;
+      allow create: if isValidDateKey(dateKey)
+        && isVerifiedUser()
+        && isValidDailyPoll(incoming(), dateKey)
+        && ((incoming().optionACount == 1 && incoming().optionBCount == 0) || (incoming().optionACount == 0 && incoming().optionBCount == 1))
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/dailyPolls/$(dateKey)/votes/$(request.auth.uid));
+      allow update: if isValidDateKey(dateKey)
+        && isVerifiedUser()
+        && isValidDailyPoll(incoming(), dateKey)
+        && incoming().dateKey == existing().dateKey
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['optionACount', 'optionBCount', 'updatedAt'])
+        && (
+          (incoming().optionACount == existing().optionACount + 1 && incoming().optionBCount == existing().optionBCount)
+          || (incoming().optionBCount == existing().optionBCount + 1 && incoming().optionACount == existing().optionACount)
+        )
+        && !exists(/databases/$(database)/documents/dailyPolls/$(dateKey)/votes/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/dailyPolls/$(dateKey)/votes/$(request.auth.uid));
+      allow delete: if false;
+
+      match /votes/{voterId} {
+        allow get: if isValidDateKey(dateKey) && isValidId(voterId) && isOwner(voterId);
+        allow list: if false;
+        allow create: if isValidDateKey(dateKey)
+          && isValidId(voterId)
+          && isOwner(voterId)
+          && isValidPollVote(incoming(), dateKey, voterId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/dailyPolls/$(dateKey));
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // Collection: /bottles/{bottleId}
+    match /bottles/{bottleId} {
+      allow get: if isValidId(bottleId) && ((isVerifiedUser() && existing().status == 'active') || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && existing().status == 'active');
+      allow create: if isValidId(bottleId)
+        && isVerifiedUser()
+        && isValidBottle(incoming(), bottleId)
+        && incoming().authorId == request.auth.uid
+        && incoming().heartsCount == 0
+        && incoming().reportedCount == 0
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(bottleId)
+        && (isVerifiedUser() || isAdmin())
+        && isValidBottle(incoming(), bottleId)
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().authorName == existing().authorName
+        && incoming().message == existing().message
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().status == 'active'
+            && (
+              (
+                incoming().heartsCount == existing().heartsCount + 1
+                && incoming().diff(existing()).affectedKeys().hasOnly(['heartsCount', 'updatedAt'])
+              )
+              || (
+                incoming().reportedCount == existing().reportedCount + 1
+                && ((incoming().reportedCount >= 3 && incoming().status == 'hidden') || (incoming().reportedCount < 3 && incoming().status == 'active'))
+                && incoming().diff(existing()).affectedKeys().hasOnly(['reportedCount', 'status', 'updatedAt'])
+              )
+            )
+          )
+          || (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['featured', 'status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(bottleId) && ((isVerifiedUser() && existing().authorId == request.auth.uid) || isAdmin());
+    }
+
+    // Collection: /gratitudeNotes/{noteId}
+    match /gratitudeNotes/{noteId} {
+      allow get: if isValidId(noteId) && ((isVerifiedUser() && existing().status == 'active') || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && existing().status == 'active');
+      allow create: if isValidId(noteId)
+        && isVerifiedUser()
+        && isValidGratitudeNote(incoming(), noteId)
+        && incoming().authorId == request.auth.uid
+        && incoming().reactHeart == 0
+        && incoming().reactTea == 0
+        && incoming().reactSun == 0
+        && incoming().reportedCount == 0
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(noteId)
+        && (isVerifiedUser() || isAdmin())
+        && isValidGratitudeNote(incoming(), noteId)
+        && incoming().id == existing().id
+        && incoming().dateKey == existing().dateKey
+        && incoming().authorId == existing().authorId
+        && incoming().authorName == existing().authorName
+        && incoming().colorTheme == existing().colorTheme
+        && incoming().message == existing().message
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().status == 'active'
+            && (
+              (
+                incoming().reactHeart == existing().reactHeart + 1
+                && incoming().diff(existing()).affectedKeys().hasOnly(['reactHeart', 'updatedAt'])
+              )
+              || (
+                incoming().reactTea == existing().reactTea + 1
+                && incoming().diff(existing()).affectedKeys().hasOnly(['reactTea', 'updatedAt'])
+              )
+              || (
+                incoming().reactSun == existing().reactSun + 1
+                && incoming().diff(existing()).affectedKeys().hasOnly(['reactSun', 'updatedAt'])
+              )
+              || (
+                incoming().reportedCount == existing().reportedCount + 1
+                && ((incoming().reportedCount >= 3 && incoming().status == 'hidden') || (incoming().reportedCount < 3 && incoming().status == 'active'))
+                && incoming().diff(existing()).affectedKeys().hasOnly(['reportedCount', 'status', 'updatedAt'])
+              )
+            )
+          )
+          || (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['featured', 'status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(noteId) && ((isVerifiedUser() && existing().authorId == request.auth.uid) || isAdmin());
+    }
+
+    // Collection: /cafePresence/{visitorId}
+    match /cafePresence/{visitorId} {
+      allow get: if isValidId(visitorId) && isVerifiedUser();
+      allow list: if isAdmin() || (isVerifiedUser() && existing().avatarKind in ['cat', 'sprout', 'fox']);
+      allow create: if isValidId(visitorId)
+        && isOwner(visitorId)
+        && isValidCafePresence(incoming(), visitorId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(visitorId)
+        && isOwner(visitorId)
+        && isValidCafePresence(incoming(), visitorId)
+        && incoming().visitorId == existing().visitorId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'avatarKind',
+          'statusBadge',
+          'seatIndex',
+          'tableNumber',
+          'petSpecies',
+          'petName',
+          'petPrimaryColor',
+          'petSecondaryColor',
+          'petAccessory',
+          'lastSeenMs',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(visitorId) && (isOwner(visitorId) || isAdmin());
+    }
+
+    // Collection: /cafeGestures/{gestureId}
+    match /cafeGestures/{gestureId} {
+      allow get: if isValidId(gestureId)
+        && isVerifiedUser()
+        && (existing().toUserId == request.auth.uid || existing().fromUserId == request.auth.uid);
+      allow list: if isAdmin() || (isVerifiedUser() && existing().toUserId == request.auth.uid);
+      allow create: if isValidId(gestureId)
+        && isVerifiedUser()
+        && isValidCafeGesture(incoming(), gestureId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(gestureId) && (isAdmin() || (isVerifiedUser() && existing().toUserId == request.auth.uid));
+    }
+
+    // Collection: /cafeTableNotes/{noteId}
+    match /cafeTableNotes/{noteId} {
+      allow get: if isValidId(noteId) && (existing().status == 'active' || isAdmin());
+      allow list: if isAdmin() || (existing().status == 'active' && existing().tableNumber >= 1 && existing().tableNumber <= 6);
+      allow create: if isValidId(noteId)
+        && isVerifiedUser()
+        && isValidCafeTableNote(incoming(), noteId)
+        && incoming().authorId == request.auth.uid
+        && incoming().reportedCount == 0
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(noteId)
+        && isValidCafeTableNote(incoming(), noteId)
+        && incoming().id == existing().id
+        && incoming().tableNumber == existing().tableNumber
+        && incoming().authorId == existing().authorId
+        && incoming().authorName == existing().authorName
+        && incoming().message == existing().message
+        && incoming().createdAtMs == existing().createdAtMs
+        && incoming().createdAt == existing().createdAt
+        && (
+          (
+            isVerifiedUser()
+            && incoming().reportedCount == existing().reportedCount + 1
+            && ((incoming().reportedCount >= 3 && incoming().status == 'hidden') || (incoming().reportedCount < 3 && incoming().status == 'active'))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['reportedCount', 'status'])
+          )
+          || (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+          )
+        );
+      allow delete: if isValidId(noteId) && (isAdmin() || (isVerifiedUser() && existing().authorId == request.auth.uid));
+    }
+
+    // Collection: /sunshineForest/{docId}
+    match /sunshineForest/{docId} {
+      allow get: if docId == 'meta' && isVerifiedUser();
+      allow list: if false;
+      allow create: if docId == 'meta'
+        && isVerifiedUser()
+        && isValidForestMeta(incoming())
+        && incoming().totalPlanted == 742
+        && incoming().updatedAt == request.time;
+      allow update: if docId == 'meta'
+        && isVerifiedUser()
+        && isValidForestMeta(incoming())
+        && incoming().totalPlanted == existing().totalPlanted + 1
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['totalPlanted', 'updatedAt']);
+      allow delete: if false;
+
+      match /plantings/{plantId} {
+        allow get: if docId == 'meta' && isValidId(plantId) && isVerifiedUser();
+        allow list: if docId == 'meta'
+          && (isAdmin() || (isVerifiedUser() && existing().kind in ['sunflower', 'tree', 'mushroom']));
+        allow create: if docId == 'meta'
+          && isValidId(plantId)
+          && isVerifiedUser()
+          && isValidForestPlanting(incoming(), plantId)
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/sunshineForest/meta);
+        allow update: if docId == 'meta'
+          && isValidId(plantId)
+          && isAdmin()
+          && isValidForestPlanting(incoming(), plantId)
+          && incoming().id == existing().id
+          && incoming().authorId == existing().authorId
+          && incoming().planterName == existing().planterName
+          && incoming().kind == existing().kind
+          && incoming().wish == existing().wish
+          && incoming().x == existing().x
+          && incoming().y == existing().y
+          && incoming().createdAtMs == existing().createdAtMs
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['featured']);
+        allow delete: if docId == 'meta'
+          && isValidId(plantId)
+          && ((isVerifiedUser() && existing().authorId == request.auth.uid) || isAdmin());
+      }
+    }
+
+    // Collection: /globalState/{docId}
+    match /globalState/{docId} {
+      allow get: if docId in ['mascotStage', 'kindnessRoulette', 'hourlyCoop', 'studyKitStorefront', 'dailyOverride'];
+      allow list: if false;
+      allow create: if (
+          docId == 'mascotStage'
+          && isVerifiedUser()
+          && isValidGlobalMascotStage(incoming())
+          && incoming().updatedAt == request.time
+        )
+        || (
+          docId == 'kindnessRoulette'
+          && isVerifiedUser()
+          && isValidKindnessRoulette(incoming())
+          && incoming().totalActsCompleted == 1285
+          && incoming().updatedAt == request.time
+        )
+        || (
+          docId == 'hourlyCoop'
+          && isVerifiedUser()
+          && isValidHourlyCoop(incoming())
+          && incoming().currentCount <= 15
+          && incoming().updatedAt == request.time
+        )
+        || (
+          docId == 'studyKitStorefront'
+          && isAdmin()
+          && isValidStudyKitStorefront(incoming())
+          && incoming().updatedAt == request.time
+        )
+        || (
+          docId == 'dailyOverride'
+          && isAdmin()
+          && isValidDailyOverride(incoming())
+          && incoming().updatedAt == request.time
+        );
+      allow update: if (
+          docId == 'mascotStage'
+          && isVerifiedUser()
+          && isValidGlobalMascotStage(incoming())
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'species',
+            'coatColor',
+            'environment',
+            'actionState',
+            'supporterName',
+            'tipTier',
+            'transformationsCount',
+            'updatedAt'
+          ])
+        )
+        || (
+          docId == 'kindnessRoulette'
+          && isVerifiedUser()
+          && isValidKindnessRoulette(incoming())
+          && incoming().totalActsCompleted == existing().totalActsCompleted + 1
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['totalActsCompleted', 'lastActLabel', 'updatedAt'])
+        )
+        || (
+          docId == 'hourlyCoop'
+          && isVerifiedUser()
+          && isValidHourlyCoop(incoming())
+          && incoming().updatedAt == request.time
+          && (
+            (incoming().hourKey != existing().hourKey && incoming().currentCount <= 15)
+            || (
+              incoming().hourKey == existing().hourKey
+              && incoming().currentCount >= existing().currentCount
+              && incoming().currentCount <= existing().currentCount + 15
+            )
+          )
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'hourKey',
+            'challengeId',
+            'title',
+            'unitLabel',
+            'targetCount',
+            'currentCount',
+            'goldenHourUntilMs',
+            'contributorsCount',
+            'updatedAt'
+          ])
+        )
+        || (
+          docId == 'studyKitStorefront'
+          && isAdmin()
+          && isValidStudyKitStorefront(incoming())
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['digitalPackUrl', 'updatedByUid', 'updatedAt'])
+        )
+        || (
+          docId == 'dailyOverride'
+          && isAdmin()
+          && isValidDailyOverride(incoming())
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'dateKey',
+            'lyricId',
+            'riddleId',
+            'pollId',
+            'statMode',
+            'songId',
+            'note',
+            'updatedByUid',
+            'updatedAt'
+          ])
+        );
+      allow delete: if docId == 'dailyOverride' && isAdmin();
+    }
+
+    // Collection: /referrals/{referredUid}
+    match /referrals/{referredUid} {
+      allow get: if isValidId(referredUid) && (
+        isOwner(referredUid)
+        || (isVerifiedUser() && existing().referrerUid == request.auth.uid)
+        || isAdmin()
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && existing().referrerUid == request.auth.uid);
+      allow create: if isValidId(referredUid)
+        && isOwner(referredUid)
+        && isValidReferral(incoming(), referredUid)
+        && exists(/databases/$(database)/documents/users/$(incoming().referrerUid))
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(referredUid) && isAdmin();
+    }
+
+    // Collection: /referralNudges/{nudgeId}
+    match /referralNudges/{nudgeId} {
+      allow get: if isValidId(nudgeId) && (
+        isAdmin()
+        || (isVerifiedUser() && (existing().toUserId == request.auth.uid || existing().fromUserId == request.auth.uid))
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && existing().toUserId == request.auth.uid);
+      allow create: if isValidId(nudgeId)
+        && isVerifiedUser()
+        && isValidReferralNudge(incoming(), nudgeId)
+        && incoming().fromUserId == request.auth.uid
+        && incoming().toUserId != request.auth.uid
+        && incoming().read == false
+        && incoming().createdAt == request.time
+        && get(/databases/$(database)/documents/referrals/$(incoming().toUserId)).data.referrerUid == request.auth.uid;
+      allow update: if isValidId(nudgeId)
+        && isVerifiedUser()
+        && existing().toUserId == request.auth.uid
+        && isValidReferralNudge(incoming(), nudgeId)
+        && incoming().id == existing().id
+        && incoming().fromUserId == existing().fromUserId
+        && incoming().fromName == existing().fromName
+        && incoming().toUserId == existing().toUserId
+        && incoming().createdAtMs == existing().createdAtMs
+        && incoming().createdAt == existing().createdAt
+        && incoming().read == true
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isValidId(nudgeId) && (isAdmin() || (isVerifiedUser() && existing().toUserId == request.auth.uid));
+    }
+
+    // Collection: /cafeTableEvents/{eventId}
+    match /cafeTableEvents/{eventId} {
+      allow get: if isValidId(eventId) && isVerifiedUser();
+      allow list: if isAdmin() || (isVerifiedUser() && existing().tableNumber >= 1 && existing().tableNumber <= 6);
+      allow create: if isValidId(eventId)
+        && isVerifiedUser()
+        && isValidCafeTableEvent(incoming(), eventId)
+        && incoming().fromUserId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(eventId) && (isAdmin() || (isVerifiedUser() && existing().fromUserId == request.auth.uid));
+    }
+
+    // Collection: /ecosystems/{monthKey}/elements/{elementId}
+    match /ecosystems/{monthKey}/elements/{elementId} {
+      allow get: if isValidMonthKey(monthKey) && isValidId(elementId);
+      allow list: if isValidMonthKey(monthKey) && (
+        isAdmin()
+        || existing().kind in ['wildflower', 'cloud', 'fireflies', 'bush', 'stone', 'sunbeam', 'tree', 'stream']
+      );
+      allow create: if isValidMonthKey(monthKey)
+        && isValidId(elementId)
+        && isVerifiedUser()
+        && isValidEcosystemElement(incoming(), monthKey, elementId)
+        && incoming().authorId == request.auth.uid
+        && incoming().pokeCount == 0
+        && incoming().createdAt == request.time;
+      allow update: if isValidMonthKey(monthKey)
+        && isValidId(elementId)
+        && (
+          (
+            isVerifiedUser()
+            && isValidEcosystemElement(incoming(), monthKey, elementId)
+            && incoming().id == existing().id
+            && incoming().monthKey == existing().monthKey
+            && incoming().authorId == existing().authorId
+            && incoming().donorName == existing().donorName
+            && incoming().kind == existing().kind
+            && incoming().tier == existing().tier
+            && incoming().wish == existing().wish
+            && incoming().x == existing().x
+            && incoming().y == existing().y
+            && incoming().createdAtMs == existing().createdAtMs
+            && incoming().createdAt == existing().createdAt
+            && incoming().pokeCount == existing().pokeCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['pokeCount'])
+          )
+          || (
+            isAdmin()
+            && isValidEcosystemElement(incoming(), monthKey, elementId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['featured'])
+          )
+        );
+      allow delete: if isValidMonthKey(monthKey)
+        && isValidId(elementId)
+        && ((isVerifiedUser() && existing().authorId == request.auth.uid) || isAdmin());
+    }
+
+    // Collection: /ecosystemPokes/{pokeId}
+    match /ecosystemPokes/{pokeId} {
+      allow get: if isValidId(pokeId) && (
+        isAdmin()
+        || (isVerifiedUser() && (existing().toUserId == request.auth.uid || existing().fromUserId == request.auth.uid))
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && existing().toUserId == request.auth.uid);
+      allow create: if isValidId(pokeId)
+        && isVerifiedUser()
+        && isValidEcosystemPoke(incoming(), pokeId)
+        && incoming().fromUserId == request.auth.uid
+        && incoming().read == false
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(pokeId)
+        && isVerifiedUser()
+        && existing().toUserId == request.auth.uid
+        && isValidEcosystemPoke(incoming(), pokeId)
+        && incoming().id == existing().id
+        && incoming().fromUserId == existing().fromUserId
+        && incoming().fromName == existing().fromName
+        && incoming().toUserId == existing().toUserId
+        && incoming().elementKind == existing().elementKind
+        && incoming().monthKey == existing().monthKey
+        && incoming().createdAtMs == existing().createdAtMs
+        && incoming().createdAt == existing().createdAt
+        && incoming().read == true
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isValidId(pokeId) && (isAdmin() || (isVerifiedUser() && existing().toUserId == request.auth.uid));
+    }
+
+    // Collection: /billboardTiles/{tileId}
+    match /billboardTiles/{tileId} {
+      allow get: if isValidId(tileId) && (
+        isAdmin()
+        || (existing().status == 'active' && existing().pendingApproval == false)
+        || (isVerifiedUser() && existing().authorId == request.auth.uid)
+      );
+      allow list: if isAdmin()
+        || (existing().pendingApproval == false && existing().status == 'active')
+        || (isVerifiedUser() && existing().authorId == request.auth.uid);
+      allow create: if isValidId(tileId)
+        && isVerifiedUser()
+        && isValidBillboardTile(incoming(), tileId)
+        && incoming().authorId == request.auth.uid
+        && incoming().status == 'active'
+        && ((incoming().imageDataUrl == '' && incoming().pendingApproval == false) || (incoming().imageDataUrl != '' && incoming().pendingApproval == true))
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(tileId)
+        && isAdmin()
+        && isValidBillboardTile(incoming(), tileId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['pendingApproval', 'status']);
+      allow delete: if isValidId(tileId) && (isAdmin() || (isVerifiedUser() && existing().authorId == request.auth.uid));
+    }
+
+    // Collection: /moodNotes/{noteId}
+    match /moodNotes/{noteId} {
+      allow get: if isValidId(noteId) && (existing().status == 'active' || isAdmin());
+      allow list: if isAdmin() || existing().status == 'active';
+      allow create: if isValidId(noteId)
+        && isVerifiedUser()
+        && isValidMoodMatchNote(incoming(), noteId)
+        && incoming().authorId == request.auth.uid
+        && incoming().heartsCount == 0
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(noteId)
+        && (
+          (
+            isVerifiedUser()
+            && existing().status == 'active'
+            && isValidMoodMatchNote(incoming(), noteId)
+            && incoming().id == existing().id
+            && incoming().authorId == existing().authorId
+            && incoming().authorName == existing().authorName
+            && incoming().emotion == existing().emotion
+            && incoming().message == existing().message
+            && incoming().status == existing().status
+            && incoming().createdAtMs == existing().createdAtMs
+            && incoming().createdAt == existing().createdAt
+            && incoming().heartsCount == existing().heartsCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['heartsCount'])
+          )
+          || (
+            isAdmin()
+            && isValidMoodMatchNote(incoming(), noteId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+          )
+        );
+      allow delete: if isValidId(noteId) && (isAdmin() || (isVerifiedUser() && existing().authorId == request.auth.uid));
+    }
+
+    // Collection: /emberLetters/{letterId} (Zero PII)
+    match /emberLetters/{letterId} {
+      allow get: if isValidId(letterId) && (existing().status == 'active' || isAdmin());
+      allow list: if isAdmin() || existing().status == 'active';
+      allow create: if isValidId(letterId)
+        && isVerifiedUser()
+        && isValidEmberArchiveLetter(incoming(), letterId)
+        && incoming().candlesCount == 0
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(letterId)
+        && (
+          (
+            isVerifiedUser()
+            && existing().status == 'active'
+            && isValidEmberArchiveLetter(incoming(), letterId)
+            && incoming().id == existing().id
+            && incoming().message == existing().message
+            && incoming().status == existing().status
+            && incoming().createdAtMs == existing().createdAtMs
+            && incoming().createdAt == existing().createdAt
+            && incoming().candlesCount == existing().candlesCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['candlesCount'])
+          )
+          || (
+            isAdmin()
+            && isValidEmberArchiveLetter(incoming(), letterId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+          )
+        );
+      allow delete: if isValidId(letterId) && isAdmin();
+    }
+
+    // Collection: /sharedRooms/{ownerUid} (Public Cozy Room + Companion snapshots)
+    match /sharedRooms/{ownerUid} {
+      allow get: if isValidId(ownerUid);
+      allow list: if isAdmin();
+      allow create: if isValidId(ownerUid)
+        && isOwner(ownerUid)
+        && isValidSharedCozyRoom(incoming(), ownerUid)
+        && incoming().petsCount == 0
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(ownerUid)
+        && isValidSharedCozyRoom(incoming(), ownerUid)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isOwner(ownerUid)
+            && incoming().petsCount == existing().petsCount
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'ownerName',
+              'weather',
+              'theme',
+              'items',
+              'petSpecies',
+              'petName',
+              'petPrimaryColor',
+              'petSecondaryColor',
+              'petPattern',
+              'petAccessory',
+              'updatedAt'
+            ])
+          )
+          || (
+            isVerifiedUser()
+            && incoming().ownerName == existing().ownerName
+            && incoming().weather == existing().weather
+            && incoming().get('theme', 'attic_loft') == existing().get('theme', 'attic_loft')
+            && incoming().items == existing().items
+            && incoming().petSpecies == existing().petSpecies
+            && incoming().petName == existing().petName
+            && incoming().petPrimaryColor == existing().petPrimaryColor
+            && incoming().petSecondaryColor == existing().petSecondaryColor
+            && incoming().petPattern == existing().petPattern
+            && incoming().petAccessory == existing().petAccessory
+            && incoming().petsCount == existing().petsCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['petsCount', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(ownerUid) && (isOwner(ownerUid) || isAdmin());
+
+      match /guestbook/{noteId} {
+        allow get: if isValidId(ownerUid) && isValidId(noteId) && (existing().status == 'active' || isOwner(ownerUid) || isAdmin());
+        allow list: if isValidId(ownerUid) && (
+          isAdmin()
+          || isOwner(ownerUid)
+          || (existing().status == 'active' && existing().ownerUid == ownerUid)
+        );
+        allow create: if isValidId(ownerUid)
+          && isValidId(noteId)
+          && isVerifiedUser()
+          && exists(/databases/$(database)/documents/sharedRooms/$(ownerUid))
+          && isValidRoomGuestbookNote(incoming(), ownerUid, noteId)
+          && incoming().authorId == request.auth.uid
+          && incoming().status == 'active'
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(ownerUid)
+          && isValidId(noteId)
+          && isAdmin()
+          && isValidRoomGuestbookNote(incoming(), ownerUid, noteId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+        allow delete: if isValidId(ownerUid) && isValidId(noteId) && (
+          isAdmin()
+          || isOwner(ownerUid)
+          || (isVerifiedUser() && existing().authorId == request.auth.uid)
+        );
+      }
+    }
+
+    // Collection: /cloudHopScores/{entryId}
+    match /cloudHopScores/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if isAdmin() || (isValidWeekKey(existing().weekKey) && existing().score >= 0);
+      allow create: if isValidId(entryId)
+        && isVerifiedUser()
+        && isValidCloudHopScore(incoming(), entryId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(entryId) && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
+    }
+
+    // Collection: /parkPlaydates/{ownerUid}
+    match /parkPlaydates/{ownerUid} {
+      allow get: if isValidId(ownerUid);
+      allow list: if isAdmin() || (
+        existing().lastSeenMs > 0
+        && existing().species in ['flamingo', 'cat', 'tiger', 'lion', 'elephant', 'snake', 'fox', 'sprout', 'toucan', 'chameleon', 'redpanda', 'axolotl']
+      );
+      allow create: if isValidId(ownerUid)
+        && isOwner(ownerUid)
+        && isValidParkPlaydate(incoming(), ownerUid)
+        && incoming().highFivesCount == 0
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(ownerUid)
+        && isValidParkPlaydate(incoming(), ownerUid)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isOwner(ownerUid)
+            && incoming().highFivesCount == existing().highFivesCount
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'ownerName',
+              'bioBadge',
+              'petName',
+              'species',
+              'primaryColor',
+              'secondaryColor',
+              'pattern',
+              'accessory',
+              'growthStage',
+              'moodQuote',
+              'lastSeenMs',
+              'updatedAt'
+            ])
+          )
+          || (
+            isVerifiedUser()
+            && incoming().ownerName == existing().ownerName
+            && incoming().bioBadge == existing().bioBadge
+            && incoming().petName == existing().petName
+            && incoming().species == existing().species
+            && incoming().primaryColor == existing().primaryColor
+            && incoming().secondaryColor == existing().secondaryColor
+            && incoming().pattern == existing().pattern
+            && incoming().accessory == existing().accessory
+            && incoming().growthStage == existing().growthStage
+            && incoming().moodQuote == existing().moodQuote
+            && incoming().lastSeenMs == existing().lastSeenMs
+            && incoming().highFivesCount == existing().highFivesCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['highFivesCount', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(ownerUid) && (isOwner(ownerUid) || isAdmin());
+    }
+
+    // Collection: /tableMatchRooms/{roomId} (No account required; strict field & URL bounds)
+    match /tableMatchRooms/{roomId} {
+      allow get: if isValidId(roomId);
+      allow list: if isAdmin() || existing().status == 'waiting';
+      allow create: if isValidId(roomId)
+        && isValidTableMatchRoom(incoming(), roomId)
+        && incoming().status == 'waiting'
+        && incoming().guestVisitorId == ''
+        && incoming().guestCountryCode == ''
+        && incoming().guestCountryName == ''
+        && incoming().guestPet.size() == 0
+        && incoming().r1HostChoice == ''
+        && incoming().r1GuestChoice == ''
+        && incoming().r1HostLine == ''
+        && incoming().r1GuestLine == ''
+        && incoming().r2HostWord == ''
+        && incoming().r2GuestWord == ''
+        && incoming().r2HostLine == ''
+        && incoming().r2GuestLine == ''
+        && incoming().r3Turn == 'X'
+        && incoming().r3Winner == ''
+        && incoming().r3HostLine == ''
+        && incoming().r3GuestLine == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(roomId)
+        && isValidTableMatchRoom(incoming(), roomId)
+        && existing().status in ['waiting', 'active']
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().status == 'waiting'
+            && incoming().status == 'active'
+            && incoming().guestVisitorId.size() >= 3
+            && incoming().guestVisitorId != existing().hostVisitorId
+            && incoming().guestCountryCode.size() >= 2
+            && incoming().guestCountryName.size() >= 2
+            && isValidTableMatchPet(incoming().guestPet)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'guestVisitorId',
+              'guestCountryCode',
+              'guestCountryName',
+              'guestPet',
+              'updatedAtMs',
+              'updatedAt'
+            ])
+          )
+          || (
+            incoming().status == 'skipped'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAtMs', 'updatedAt'])
+          )
+          || (
+            existing().status == 'active'
+            && incoming().status in ['active', 'finished']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'r1HostChoice',
+              'r1GuestChoice',
+              'r1HostLine',
+              'r1GuestLine',
+              'r2HostWord',
+              'r2GuestWord',
+              'r2HostLine',
+              'r2GuestLine',
+              'r3Board',
+              'r3Turn',
+              'r3Winner',
+              'r3HostLine',
+              'r3GuestLine',
+              'updatedAtMs',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(roomId) && (isAdmin() || existing().status == 'waiting');
+    }
+
+    // Collection: /tableMatchPrompts/{promptId} (Real dated visitor async rounds; auto-hide on report)
+    match /tableMatchPrompts/{promptId} {
+      allow get: if isValidId(promptId) && (existing().status == 'active' || isAdmin());
+      allow list: if isAdmin() || existing().status == 'active';
+      allow create: if isValidId(promptId)
+        && isValidTableMatchPrompt(incoming(), promptId)
+        && incoming().reportedCount == 0
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(promptId)
+        && isValidTableMatchPrompt(incoming(), promptId)
+        && incoming().id == existing().id
+        && incoming().visitorId == existing().visitorId
+        && incoming().countryCode == existing().countryCode
+        && incoming().countryName == existing().countryName
+        && incoming().petSpecies == existing().petSpecies
+        && incoming().petName == existing().petName
+        && incoming().petPrimaryColor == existing().petPrimaryColor
+        && incoming().petSecondaryColor == existing().petSecondaryColor
+        && incoming().petAccessory == existing().petAccessory
+        && incoming().wyrPromptId == existing().wyrPromptId
+        && incoming().wyrChoice == existing().wyrChoice
+        && incoming().wyrLine == existing().wyrLine
+        && incoming().meldPromptId == existing().meldPromptId
+        && incoming().meldWord == existing().meldWord
+        && incoming().meldLine == existing().meldLine
+        && incoming().tttOpeningCell == existing().tttOpeningCell
+        && incoming().tttLine == existing().tttLine
+        && incoming().dateKey == existing().dateKey
+        && incoming().createdAtMs == existing().createdAtMs
+        && incoming().createdAt == existing().createdAt
+        && (
+          (
+            existing().status == 'active'
+            && incoming().reportedCount == existing().reportedCount + 1
+            && ((incoming().reportedCount >= 1 && incoming().status == 'hidden') || (incoming().reportedCount < 1 && incoming().status == 'active'))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['reportedCount', 'status'])
+          )
+          || (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+          )
+        );
+      allow delete: if isValidId(promptId) && isAdmin();
+    }
+
+    // Collection: /keyRooms/{roomId} (Table Key unlocked/appealed 3-turn rooms; 24h auto-expire, no delete by non-admins)
+    match /keyRooms/{roomId} {
+      allow get: if isValidId(roomId);
+      allow list: if isAdmin();
+      allow create: if isValidId(roomId)
+        && isValidKeyRoom(incoming(), roomId)
+        && incoming().status in ['active', 'appeal_pending']
+        && (
+          (incoming().status == 'active' && incoming().score >= incoming().threshold)
+          || (incoming().status == 'appeal_pending' && incoming().score < incoming().threshold && incoming().appealLine.size() >= 2)
+        )
+        && incoming().creatorVisitorId == ''
+        && incoming().turn1CreatorWord == ''
+        && incoming().turn1ChallengerWord == ''
+        && incoming().turn2CreatorLine == ''
+        && incoming().turn2ChallengerLine == ''
+        && incoming().turn3CreatorStamp == ''
+        && incoming().turn3CreatorLine == ''
+        && incoming().turn3ChallengerStamp == ''
+        && incoming().turn3ChallengerLine == ''
+        && incoming().reportedCount == 0
+        && incoming().reported == false
+        && incoming().expiresAtMs <= incoming().createdAtMs + 90000000
+        && incoming().updatedAtMs == incoming().createdAtMs
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(roomId)
+        && isValidKeyRoom(incoming(), roomId)
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().status in ['active', 'appeal_pending', 'finished']
+            && incoming().reported == true
+            && incoming().reportedCount == existing().reportedCount + 1
+            && incoming().status == 'hidden'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'reported',
+              'reportedCount',
+              'status',
+              'updatedAtMs',
+              'updatedAt'
+            ])
+          )
+          || (
+            existing().status == 'appeal_pending'
+            && incoming().status == 'active'
+            && incoming().updatedAtMs <= existing().expiresAtMs
+            && incoming().creatorVisitorId.size() >= 3
+            && incoming().creatorVisitorId != existing().challengerVisitorId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'creatorVisitorId',
+              'updatedAtMs',
+              'updatedAt'
+            ])
+          )
+          || (
+            existing().status == 'active'
+            && incoming().status in ['active', 'finished']
+            && incoming().updatedAtMs <= existing().expiresAtMs
+            && (incoming().creatorVisitorId == '' || incoming().creatorVisitorId != existing().challengerVisitorId)
+            && (existing().creatorVisitorId == '' || incoming().creatorVisitorId == existing().creatorVisitorId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'creatorVisitorId',
+              'turn1CreatorWord',
+              'turn1ChallengerWord',
+              'turn2CreatorLine',
+              'turn2ChallengerLine',
+              'turn3CreatorStamp',
+              'turn3CreatorLine',
+              'turn3ChallengerStamp',
+              'turn3ChallengerLine',
+              'updatedAtMs',
+              'updatedAt'
+            ])
+          )
+          || (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'reported',
+              'updatedAtMs',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(roomId);
+    }
+
+    // Collection: /directRooms/{roomId} (Direct 1-on-1 Cozy Rooms; 24h expiry, <= 140KB per doc, Leave & Clear support)
+    match /directRooms/{roomId} {
+      allow get: if isValidId(roomId);
+      allow list: if isAdmin();
+      allow create: if isValidId(roomId)
+        && isValidDirectRoom(incoming(), roomId)
+        && incoming().status == 'active'
+        && incoming().clearedAtMs == 0
+        && incoming().expiresAtMs <= incoming().createdAtMs + 90000000
+        && incoming().updatedAtMs == incoming().createdAtMs
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(roomId)
+        && isValidDirectRoom(incoming(), roomId)
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().status == 'active'
+            && incoming().status == 'cleared'
+            && incoming().clearedAtMs >= existing().createdAtMs
+            && incoming().id == existing().id
+            && incoming().creatorVisitorId == existing().creatorVisitorId
+            && incoming().creatorLabel == existing().creatorLabel
+            && incoming().creatorCountryCode == existing().creatorCountryCode
+            && incoming().creatorCountryName == existing().creatorCountryName
+            && incoming().creatorPet == existing().creatorPet
+            && incoming().expiresAtMs == existing().expiresAtMs
+            && incoming().createdAtMs == existing().createdAtMs
+            && incoming().createdAt == existing().createdAt
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'clearedAtMs',
+              'updatedAtMs',
+              'updatedAt'
+            ])
+          )
+          || (
+            existing().status == 'active'
+            && incoming().status == 'active'
+            && incoming().updatedAtMs <= existing().expiresAtMs
+            && incoming().id == existing().id
+            && incoming().creatorVisitorId == existing().creatorVisitorId
+            && incoming().creatorLabel == existing().creatorLabel
+            && incoming().creatorCountryCode == existing().creatorCountryCode
+            && incoming().creatorCountryName == existing().creatorCountryName
+            && incoming().creatorPet == existing().creatorPet
+            && incoming().clearedAtMs == existing().clearedAtMs
+            && incoming().expiresAtMs == existing().expiresAtMs
+            && incoming().createdAtMs == existing().createdAtMs
+            && incoming().createdAt == existing().createdAt
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'radioStationId',
+              'radioPlaying',
+              'radioUpdatedBy',
+              'radioUpdatedAtMs',
+              'waveId',
+              'waveSenderVisitorId',
+              'waveSenderLabel',
+              'wavePet',
+              'waveSentAtMs',
+              'typingVisitorId',
+              'typingLabel',
+              'typingUntilMs',
+              'hostLastSeenMs',
+              'guestVisitorId',
+              'guestLabel',
+              'guestLastSeenMs',
+              'tttBoard',
+              'tttTurn',
+              'tttWinner',
+              'tttHostScore',
+              'tttGuestScore',
+              'tttRound',
+              'tttUpdatedAtMs',
+              'hotTakePromptId',
+              'hotTakeHostChoice',
+              'hotTakeGuestChoice',
+              'hotTakeUpdatedAtMs',
+              'sketchClearedAtMs',
+              'sketchGuessMode',
+              'sketchGuessStatus',
+              'sketchGuessDrawerId',
+              'sketchGuessDrawerLabel',
+              'sketchGuessNextDrawerId',
+              'sketchGuessPromptId',
+              'sketchGuessEndsAtMs',
+              'sketchGuessRound',
+              'sketchGuessWinnerId',
+              'sketchGuessWinnerLabel',
+              'sketchGuessWinnerWord',
+              'sketchGuessScores',
+              'groupTimerMode',
+              'groupTimerSessionId',
+              'groupTimerDurationSec',
+              'groupTimerStartedAtMs',
+              'groupTimerEndsAtMs',
+              'groupTimerUpdatedBy',
+              'updatedAtMs',
+              'updatedAt'
+            ])
+          )
+          || (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'clearedAtMs',
+              'updatedAtMs',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(roomId);
+
+      // Subcollection: /directRooms/{roomId}/messages/{messageId}
+      match /messages/{messageId} {
+        allow get: if isValidId(roomId) && isValidId(messageId) && (
+          isAdmin()
+          || (
+            existing().roomId == roomId
+            && exists(/databases/$(database)/documents/directRooms/$(roomId))
+            && get(/databases/$(database)/documents/directRooms/$(roomId)).data.status == 'active'
+          )
+        );
+        allow list: if isValidId(roomId) && (
+          isAdmin()
+          || (
+            exists(/databases/$(database)/documents/directRooms/$(roomId))
+            && get(/databases/$(database)/documents/directRooms/$(roomId)).data.status == 'active'
+          )
+        );
+        allow create: if isValidId(roomId)
+          && isValidId(messageId)
+          && isValidDirectRoomMessage(incoming(), roomId, messageId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/directRooms/$(roomId))
+          && get(/databases/$(database)/documents/directRooms/$(roomId)).data.status == 'active'
+          && incoming().createdAtMs <= get(/databases/$(database)/documents/directRooms/$(roomId)).data.expiresAtMs
+          && incoming().expiresAtMs <= get(/databases/$(database)/documents/directRooms/$(roomId)).data.expiresAtMs;
+        allow update: if isValidId(roomId)
+          && isValidId(messageId)
+          && existing().roomId == roomId
+          && exists(/databases/$(database)/documents/directRooms/$(roomId))
+          && get(/databases/$(database)/documents/directRooms/$(roomId)).data.status == 'active'
+          && isValidDirectRoomMessage(incoming(), roomId, messageId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['reactions'])
+          && isValidDirectMessageReactions(incoming().reactions);
+        allow delete: if isValidId(roomId) && isValidId(messageId) && isAdmin();
+      }
+
+      // Subcollection: /directRooms/{roomId}/participants/{participantId} (up to 8 seated friends)
+      match /participants/{participantId} {
+        allow get: if isValidId(roomId) && isValidId(participantId) && (
+          isAdmin()
+          || (
+            existing().roomId == roomId
+            && exists(/databases/$(database)/documents/directRooms/$(roomId))
+            && get(/databases/$(database)/documents/directRooms/$(roomId)).data.status == 'active'
+          )
+        );
+        allow list: if isValidId(roomId) && (
+          isAdmin()
+          || (
+            exists(/databases/$(database)/documents/directRooms/$(roomId))
+            && get(/databases/$(database)/documents/directRooms/$(roomId)).data.status == 'active'
+          )
+        );
+        allow create, update: if isValidId(roomId)
+          && isValidId(participantId)
+          && isValidDirectRoomParticipant(incoming(), roomId, participantId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/directRooms/$(roomId))
+          && get(/databases/$(database)/documents/directRooms/$(roomId)).data.status == 'active'
+          && incoming().expiresAtMs <= get(/databases/$(database)/documents/directRooms/$(roomId)).data.expiresAtMs;
+        allow delete: if isValidId(roomId) && isValidId(participantId);
+      }
+
+      // Subcollection: /directRooms/{roomId}/strokes/{strokeId} (Live Shared Sketchpad)
+      match /strokes/{strokeId} {
+        allow get: if isValidId(roomId) && isValidId(strokeId) && (
+          isAdmin()
+          || (
+            existing().roomId == roomId
+            && exists(/databases/$(database)/documents/directRooms/$(roomId))
+            && get(/databases/$(database)/documents/directRooms/$(roomId)).data.status == 'active'
+          )
+        );
+        allow list: if isValidId(roomId) && (
+          isAdmin()
+          || (
+            exists(/databases/$(database)/documents/directRooms/$(roomId))
+            && get(/databases/$(database)/documents/directRooms/$(roomId)).data.status == 'active'
+          )
+        );
+        allow create: if isValidId(roomId)
+          && isValidId(strokeId)
+          && isValidDirectRoomStroke(incoming(), roomId, strokeId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/directRooms/$(roomId))
+          && get(/databases/$(database)/documents/directRooms/$(roomId)).data.status == 'active'
+          && incoming().createdAtMs <= get(/databases/$(database)/documents/directRooms/$(roomId)).data.expiresAtMs
+          && incoming().expiresAtMs <= get(/databases/$(database)/documents/directRooms/$(roomId)).data.expiresAtMs;
+        allow delete: if isValidId(roomId) && isValidId(strokeId) && isAdmin();
+      }
+    }
+  }
+}
